@@ -30,12 +30,18 @@ class Web:
 
     def _shim(self):
         names = json.dumps(sorted(self.handlers))
-        return ("<script>(function(){var N=%s;"
+        return ("<style>@media (pointer:coarse){#tbhot{display:none!important}}</style>"
+                "<script>(function(){var N=%s;"
                 "N.forEach(function(n){window['py_'+n]=function(){var a=[].slice.call(arguments);"
                 "try{return parent.__mjcall(n,a)}catch(e){return Promise.resolve(null)}}});"
                 "window.py_fullscreen=function(){try{var d=parent.document;"
                 "if(d.fullscreenElement){d.exitFullscreen()}else{d.documentElement.requestFullscreen()}}catch(e){}"
-                "return Promise.resolve(true)};})();</script>") % names
+                "return Promise.resolve(true)};"
+                "try{if(matchMedia('(pointer:coarse)').matches){setInterval(function(){var t=document.getElementById('turnmsg');"
+                "if(!t){return}var s=t.textContent;if(s.indexOf('Right\\u2011click')<0){return}"
+                "t.textContent=s.replace(/Right\\u2011click a tile\\s*to discard, left\\u2011click\\s*and hold to lock/,"
+                "'Tap a tile to lift,\\ntap again to discard,\\nhold to lock')},300)}}catch(e){}"
+                "})();</script>") % names
 
     def page(self):
         html = self.html

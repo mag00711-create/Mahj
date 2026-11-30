@@ -7,6 +7,29 @@
   const pending = {};
   let nextId = 1, queue = [], loaded = false, transport = null;
 
+  // ---- fit the game to the screen. The game wants about 1000x620; on a smaller screen (a phone held sideways)
+  // the whole stage is drawn at that size and shrunk, so nothing runs off the edge.
+  const DW = 1000, DH = 620;
+  const stage = document.getElementById("stage"), turn = document.getElementById("turn");
+  let stay = false;
+  function fit() {
+    const vv = window.visualViewport;
+    const vw = Math.round(vv ? vv.width : window.innerWidth), vh = Math.round(vv ? vv.height : window.innerHeight);
+    const s = Math.min(1, vw / DW);              // by width only: the game page scrolls up and down by itself, as on a computer
+    stage.style.width = Math.ceil(vw / s) + "px";
+    stage.style.height = Math.ceil(vh / s) + "px";
+    stage.style.transform = s < 1 ? "scale(" + s + ")" : "none";
+    let touch = false;
+    try { touch = matchMedia("(pointer: coarse)").matches; } catch (e) {}
+    turn.hidden = !(touch && vh > vw && vw < 700 && !stay);
+    window.MJ && (MJ.scale = s);
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+  document.getElementById("stay").onclick = () => { stay = true; fit(); };
+  fit();
+
   function veilShow(text, pct) {
     veil.hidden = false;
     if (text != null) vtext.textContent = text;
@@ -43,6 +66,7 @@
       case "eval": queue.push(m); flush(); break;
       case "ret": if (pending[m.id]) { pending[m.id](m.v); delete pending[m.id]; } break;
       case "save": saveFiles(m.files); break;
+      case "rtc": if (window.MJ && MJ.rtc) MJ.rtc(m); break;
       case "reload": location.reload(); break;
       case "status": veilShow(m.text, m.pct); break;
       case "exit": veilShow("The game has closed. Reload this page to play again.", 100); document.getElementById("again").hidden = false; break;
@@ -51,8 +75,10 @@
   }
   window.MJ = {
     savedFiles: savedFiles,
+    send: function (m) { if (transport) transport.send(m); },
     attach: function (t) { transport = t; t.onmessage = onmsg; },
     veilShow: veilShow,
   };
   document.getElementById("again").onclick = () => location.reload();
+  fit();
 })();

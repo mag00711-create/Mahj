@@ -395,11 +395,7 @@ class App:
         ex("mscore", lambda d=0, *x: self.mscore_q.append(int(d)))
         ex("sess", lambda a="", n="", *x: self.sess_q.append((str(a), str(n))))
         ex("swapwin", lambda n="", *x: self.f.__setitem__("swap", str(n)))
-        ex("net", lambda *a: self._no_online())
-
-    def _no_online(self):
-        self.web.evaluate("m=>{alert(m)}", "Online play is not in the web version yet. To play online with friends, use the Windows or Mac download.")
-        return None
+        ex("net", self.h_net)
 
     def h_pause(self, v=True, *a):
         if v:

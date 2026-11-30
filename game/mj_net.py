@@ -1,252 +1,147 @@
 # (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
-"""Direct player-to-player connection for online play (standard library only).
+"""webnet.py - the web version's stand-in for mj_net.py.
 
-How it connects without accounts or router changes:
-  * each computer asks a public STUN server "what address do I look like from outside?" (UDP, nothing else is sent)
-  * the two sides swap a short invite code and reply code (any chat app will do)
-  * both then send small packets at each other, which makes their routers let the traffic through ("hole punching")
-Messages are sent reliably (numbered, acknowledged, resent) in pieces small enough for any network.
+The desktop game connects computers with raw UDP packets, which a web page is not allowed to send. A web page can
+open a WebRTC "data channel" instead, so this file offers the same calls the online code already uses (Node, Link,
+encode, decode, new_token) but hands the real work to the page (rtc.js).
+
+The invite code and reply code are still swapped by hand, exactly as before. Inside each code is what the two
+browsers need to find each other: a short password, a fingerprint, and the network addresses seen from outside.
 """
-import base64, json, os, random, socket, struct, zlib
-from webshim import threading, time
+import ipaddress
+import json
+import os
+import struct
+import time
+import zlib
 
-STUN = [("stun.l.google.com", 19302), ("stun1.l.google.com", 19302), ("stun.cloudflare.com", 3478),
-        ("stun2.l.google.com", 19302)]
+import webshim
+
 PROTO = 1
-CHUNK = 900
-RTO = 0.35
-DEAD_AFTER = 18.0
 _ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"        # no 0/O/1/I so codes survive being read out
+_links = {}                                          # id -> Link
+_next_id = [1]
 
 
-def stun_addr(sock, servers=STUN, timeout=1.2):
-    """Our address as the outside world sees it, using this socket (so the router's mapping is the one we will use)."""
-    for host, port in servers:
-        try:
-            ip = socket.gethostbyname(host)
-        except OSError:
-            continue
-        tid = os.urandom(12)
-        req = struct.pack("!HHI", 0x0001, 0, 0x2112A442) + tid
-        old = sock.gettimeout()
-        try:
-            sock.settimeout(timeout)
-            sock.sendto(req, (ip, port))
-            end = time.time() + timeout
-            while time.time() < end:
-                try:
-                    data, _ = sock.recvfrom(2048)
-                except socket.timeout:
-                    break
-                if len(data) < 20 or data[8:20] != tid:
-                    continue
-                i = 20
-                while i + 4 <= len(data):
-                    at, al = struct.unpack("!HH", data[i:i + 4])
-                    v = data[i + 4:i + 4 + al]
-                    if at == 0x0020 and al >= 8 and v[1] == 1:        # XOR-MAPPED-ADDRESS, IPv4
-                        port_ = struct.unpack("!H", v[2:4])[0] ^ 0x2112
-                        ip_ = bytes(a ^ b for a, b in zip(v[4:8], struct.pack("!I", 0x2112A442)))
-                        return socket.inet_ntoa(ip_), port_
-                    if at == 0x0001 and al >= 8 and v[1] == 1:        # MAPPED-ADDRESS
-                        return socket.inet_ntoa(v[4:8]), struct.unpack("!H", v[2:4])[0]
-                    i += 4 + al + (-al % 4)
-        except OSError:
-            pass
-        finally:
-            try:
-                sock.settimeout(old)
-            except OSError:
-                pass
-    return None
-
-
-def public_ip_http(timeout=3.0):
-    """Fallback when no STUN answer comes back: ask a web page for our outside IP address."""
-    import urllib.request
-    for u in ("https://api.ipify.org", "https://ifconfig.me/ip", "https://icanhazip.com"):
-        try:
-            ip = urllib.request.urlopen(u, timeout=timeout).read().decode().strip()
-            socket.inet_aton(ip)
-            return ip
-        except Exception:
-            continue
-    return None
-
-
-def local_ip():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(("10.255.255.255", 1))
-        return s.getsockname()[0]
-    except OSError:
-        return "127.0.0.1"
-    finally:
-        s.close()
+def new_token():
+    return os.urandom(8)
 
 
 # ---------------------------------------------------------------- invite / reply codes
-def _pack(kind, token, cands, name=""):
-    b = bytes([PROTO, kind]) + token + bytes([len(cands)])
-    for ip, port in cands:
-        b += socket.inet_aton(ip) + struct.pack("!H", port)
+def _pack(kind, token, s, name=""):
+    fp = bytes.fromhex(s["f"])
+    if len(fp) != 32:
+        raise ValueError("unsupported fingerprint")
+    b = bytes([PROTO, kind]) + token + bytes([1 if s.get("s") == "passive" else 0]) + fp
+    for k in ("m", "u", "p"):
+        v = str(s.get(k, "")).encode("ascii")
+        b += bytes([len(v)]) + v
+    cs = list(s.get("c") or [])[:6]
+    b += bytes([len(cs)])
+    for ip, port, typ in cs:
+        a = ipaddress.ip_address(ip)
+        b += bytes([(2 if a.version == 6 else 0) | (1 if typ == "srflx" else 0)]) + a.packed + struct.pack("!H", int(port))
     nm = name.encode("utf-8")[:20]
     b += bytes([len(nm)]) + nm
     b += struct.pack("!H", zlib.crc32(b) & 0xFFFF)
     return b
 
 
-def encode(kind, token, cands, name=""):
-    raw = _pack(kind, token, cands, name)
+def encode(kind, token, s, name=""):
+    raw = _pack(kind, token, s, name)
     n = int.from_bytes(raw, "big")
     out = ""
     for _ in range((len(raw) * 8 + 4) // 5):
         out = _ALPHA[n & 31] + out
         n >>= 5
-    out = "%02d" % len(raw) + out
+    out = "%03d" % len(raw) + out
     return "-".join(out[i:i + 5] for i in range(0, len(out), 5))
 
 
 def decode(code):
-    s = "".join(ch for ch in code.upper() if ch.isalnum())
+    s = "".join(ch for ch in str(code).upper() if ch.isalnum())
     try:
-        ln = int(s[:2])
-        body = s[2:]
+        ln = int(s[:3])
+        body = s[3:]
         n = 0
         for ch in body:
             n = (n << 5) | _ALPHA.index(ch)
         raw = n.to_bytes(ln, "big") if n.bit_length() <= ln * 8 else None
-        if raw is None or len(raw) < 6:
+        if raw is None or len(raw) < 20:
             return None
         crc = struct.unpack("!H", raw[-2:])[0]
         if (zlib.crc32(raw[:-2]) & 0xFFFF) != crc:
             return None
         proto, kind = raw[0], raw[1]
         token = raw[2:10]
-        k = raw[10]
-        cands, i = [], 11
+        flags = raw[10]
+        fp = raw[11:43].hex()
+        i = 43
+        parts = []
+        for _ in range(3):
+            n_ = raw[i]
+            parts.append(raw[i + 1:i + 1 + n_].decode("ascii"))
+            i += 1 + n_
+        k = raw[i]
+        i += 1
+        cands = []
         for _ in range(k):
-            cands.append((socket.inet_ntoa(raw[i:i + 4]), struct.unpack("!H", raw[i + 4:i + 6])[0]))
-            i += 6
+            f = raw[i]
+            i += 1
+            size = 16 if f & 2 else 4
+            ip = str(ipaddress.ip_address(raw[i:i + size]))
+            i += size
+            port = struct.unpack("!H", raw[i:i + 2])[0]
+            i += 2
+            cands.append([ip, port, "srflx" if f & 1 else "host"])
         nl = raw[i]
         name = raw[i + 1:i + 1 + nl].decode("utf-8", "replace")
-        return {"proto": proto, "kind": kind, "token": token, "cands": cands, "name": name}
+        st = {"f": fp, "m": parts[0], "u": parts[1], "p": parts[2], "c": cands, "s": "passive" if flags & 1 else "active"}
+        return {"proto": proto, "kind": kind, "token": token, "cands": st, "name": name}
     except Exception:
         return None
 
 
-# ---------------------------------------------------------------- a reliable link to one other computer
+# ---------------------------------------------------------------- one other computer
 class Link:
-    """One peer. Messages are python dicts (JSON); delivery is reliable and in order."""
+    """One peer. Messages are python dicts (JSON); delivery is reliable and in order (the data channel does that)."""
 
     def __init__(self, node, token, cands):
-        self.node, self.token, self.cands = node, token, list(cands)
-        self.addr = None                   # the address that works, once found
+        self.node, self.token = node, token
+        self.id = _next_id[0]
+        _next_id[0] += 1
+        self.role = "answer" if cands else "offer"
+        self._cands = cands if cands else []
+        self._accepted = False
+        self.addr = None
         self.state = "punching"            # punching -> up -> down
-        self.next_id = 1                   # outgoing message id
-        self.out = {}                      # (msg, idx) -> [packet, last_sent, tries]
-        self.in_next = 1
-        self.in_parts = {}                 # msg -> {idx: bytes}, total
-        self.in_ready = {}                 # msg -> payload awaiting order
         self.inbox = []
+        self.local = None                  # what the page found out about itself (turned into a code by the caller)
+        self.error = ""
         self.last_heard = time.time()
         self.created = time.time()
-        self.lock = threading.Lock()
         self.name = ""
         self.meta = {}
         self.rtt = None
+        _links[self.id] = self
+        webshim.post({"t": "rtc", "op": self.role, "id": self.id, "offer": cands if cands else None})
 
-    # ---- sending
+    # the other side's reply code arrives by being assigned here (same line the desktop game uses)
+    @property
+    def cands(self):
+        return self._cands
+
+    @cands.setter
+    def cands(self, v):
+        self._cands = v
+        if self.role == "offer" and isinstance(v, dict) and not self._accepted:
+            self._accepted = True
+            webshim.post({"t": "rtc", "op": "accept", "id": self.id, "answer": v})
+
     def send(self, obj):
-        data = json.dumps(obj, separators=(",", ":")).encode("utf-8")
-        data = (b"\x01" + zlib.compress(data, 6)) if len(data) > 200 else (b"\x00" + data)
-        parts = [data[i:i + CHUNK] for i in range(0, len(data), CHUNK)] or [b""]
-        with self.lock:
-            mid = self.next_id
-            self.next_id += 1
-            for i, p in enumerate(parts):
-                pkt = b"D" + self.token + struct.pack("!IHH", mid, i, len(parts)) + p
-                self.out[(mid, i)] = [pkt, 0.0, 0]
-        self.node.wake()
-
-    def _raw(self, pkt, addr=None):
-        for a in ([addr] if addr else (self.cands if self.addr is None else [self.addr])):
-            self.node.sendto(pkt, a)
-
-    # ---- the pump (called by the node's thread)
-    def tick(self, now):
         if self.state == "down":
             return
-        if self.state == "punching":
-            if now - self.created > 45:
-                self.state = "down"
-                return
-            if now - self.meta.get("hello", 0) > 0.25:
-                self.meta["hello"] = now
-                self._raw(b"H" + self.token + struct.pack("!d", now))
-            return
-        if now - self.last_heard > DEAD_AFTER:
-            self.state = "down"
-            return
-        if now - self.meta.get("ka", 0) > 2.0:
-            self.meta["ka"] = now
-            self._raw(b"K" + self.token + struct.pack("!d", now))
-        with self.lock:
-            for k, v in list(self.out.items()):
-                if now - v[1] >= RTO * min(1 + v[2] * 0.5, 4):
-                    v[1] = now
-                    v[2] += 1
-                    self._raw(v[0])
-
-    # ---- receiving
-    def got(self, kind, body, addr, now):
-        self.last_heard = now
-        if kind == b"H":
-            if self.state == "punching":
-                self.addr = addr
-                self.state = "up"
-                self.meta["ka"] = 0
-            self.node.sendto(b"A" + self.token + body, addr)         # "I hear you" (also finishes the other side's punch)
-            return
-        if kind == b"A":
-            if self.state == "punching":
-                self.addr = addr
-                self.state = "up"
-            try:
-                self.rtt = max(0.0, time.time() - struct.unpack("!d", body[:8])[0])
-            except Exception:
-                pass
-            return
-        if self.state != "up":
-            self.addr = addr
-            self.state = "up"
-        if kind == b"K":
-            self.node.sendto(b"A" + self.token + body, addr)
-            return
-        if kind == b"X":                                             # ack: body = id, idx
-            mid, idx = struct.unpack("!IH", body[:6])
-            with self.lock:
-                self.out.pop((mid, idx), None)
-            return
-        if kind == b"D":
-            mid, idx, tot = struct.unpack("!IHH", body[:8])
-            self.node.sendto(b"X" + self.token + struct.pack("!IH", mid, idx), addr)
-            if mid < self.in_next:
-                return
-            ent = self.in_parts.setdefault(mid, {})
-            ent[idx] = body[8:]
-            if len(ent) == tot:
-                payload = b"".join(ent[i] for i in range(tot))
-                payload = zlib.decompress(payload[1:]) if payload[:1] == b"\x01" else payload[1:]
-                del self.in_parts[mid]
-                self.in_ready[mid] = payload
-                while self.in_next in self.in_ready:
-                    pl = self.in_ready.pop(self.in_next)
-                    self.in_next += 1
-                    try:
-                        self.inbox.append(json.loads(pl.decode("utf-8")))
-                    except Exception:
-                        pass
+        webshim.post({"t": "rtc", "op": "send", "id": self.id, "s": json.dumps(obj, separators=(",", ":"))})
 
     def recv(self):
         out, self.inbox = self.inbox, []
@@ -256,119 +151,69 @@ class Link:
         return self.state == "up"
 
     def close(self):
-        if self.state == "up":
-            try:
-                for _ in range(3):
-                    self._raw(b"Q" + self.token)
-            except Exception:
-                pass
+        if self.state != "down" or self.id in _links:
+            webshim.post({"t": "rtc", "op": "close", "id": self.id})
         self.state = "down"
+        _links.pop(self.id, None)
 
     def pending(self):
-        with self.lock:
-            return len(self.out)
+        return 0
 
 
 class Node:
-    """The one UDP socket of this computer plus the thread that runs all its links."""
+    """Keeps the list of links. (The desktop version owns a UDP socket here; the page owns the connections now.)"""
 
-    def __init__(self, port=0, bind="0.0.0.0", stun=True, drop=0.0):
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind((bind, port))
-        self.port = self.sock.getsockname()[1]
-        self.links = {}                  # token -> Link
-        self.drop = drop                 # for tests: chance of losing a packet
-        self.lock = threading.Lock()
-        self.run = True
-        self.ev = threading.Event()
-        self.public = stun_addr(self.sock) if stun else None
+    def __init__(self, port=0, bind="", stun=True, drop=0.0):
+        self.links = {}
+        self.public = ("web", 0)
         self.guessed = False
-        if stun and not self.public:                 # no STUN answer: most routers keep our port number, so guess it
-            ip = public_ip_http()
-            if ip:
-                self.public, self.guessed = (ip, self.port), True
-        self.local = (local_ip(), self.port)
-        self.sock.settimeout(0.05)
-        self.th = threading.Thread(target=self._loop, daemon=True)
-        self.th.start()
+        self.local = ("web", 0)
+        self.port = 0
 
     def candidates(self):
-        c = []
-        if self.public:
-            c.append(self.public)
-        if self.local not in c:
-            c.append(self.local)
-        return c
-
-    def sendto(self, pkt, addr):
-        if self.drop and random.random() < self.drop:
-            return
-        try:
-            self.sock.sendto(pkt, addr)
-        except OSError:
-            pass
-
-    def wake(self):
-        self.ev.set()
+        return []
 
     def add(self, token, cands):
         lk = Link(self, token, cands)
-        with self.lock:
-            self.links[token] = lk
+        self.links[token] = lk
         return lk
 
     def remove(self, token):
-        with self.lock:
-            lk = self.links.pop(token, None)
+        lk = self.links.pop(token, None)
         if lk:
             lk.close()
 
-    def _loop(self):
-        while self.run:
-            try:
-                data, addr = self.sock.recvfrom(4096)
-                if self.drop and random.random() < self.drop:
-                    data = None
-            except socket.timeout:
-                data = None
-            except OSError:
-                if not self.run:
-                    return
-                time.sleep(0.05)
-                data = None
-            now = time.time()
-            if data and len(data) >= 9:
-                kind, token, body = data[0:1], data[1:9], data[9:]
-                with self.lock:
-                    lk = self.links.get(token)
-                if lk:
-                    if kind == b"Q":
-                        lk.state = "down"
-                    else:
-                        try:
-                            lk.got(kind, body, addr, now)
-                        except Exception:
-                            pass
-            with self.lock:
-                links = list(self.links.values())
-            for lk in links:
-                try:
-                    lk.tick(now)
-                except Exception:
-                    pass
-            if self.ev.is_set():
-                self.ev.clear()
+    def wake(self):
+        pass
 
     def close(self):
-        self.run = False
         for t in list(self.links):
             self.remove(t)
+
+
+def on_event(m):
+    """What the page says happened to a link."""
+    lk = _links.get(m.get("id"))
+    if lk is None:
+        return
+    ev = m.get("ev")
+    now = time.time()
+    if ev == "local":
+        lk.local = m.get("d")
+    elif ev == "up":
+        lk.state = "up"
+        lk.last_heard = now
+    elif ev == "msg":
+        lk.last_heard = now
         try:
-            self.sock.close()
-        except OSError:
+            lk.inbox.append(json.loads(m.get("s") or ""))
+        except Exception:
             pass
+    elif ev == "rtt":
+        lk.rtt = max(0.0, float(m.get("ms") or 0) / 1000.0)
+    elif ev in ("down", "error"):
+        lk.error = m.get("why") or ""
+        lk.state = "down"
 
 
-def new_token():
-    return os.urandom(8)
+webshim.RTC = on_event

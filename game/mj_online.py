@@ -1,6 +1,7 @@
 # (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
 """Online play: the host's table manager (Hub), the guest's table mirror (Guest) and the lobby page."""
 import json, os, re, zlib
+import webshim
 from webshim import threading, time
 from pathlib import Path
 
@@ -152,6 +153,7 @@ class Hub:
         self.lock = threading.RLock()
         self.th = None
         self.run = False
+        self._plast = 0
 
     def __getattr__(self, n):
         if n == "app":
@@ -173,11 +175,10 @@ class Hub:
                 print("online start failed:", e)
                 self.status = "nonet"
             self.push()
-        threading.Thread(target=go, daemon=True).start()
+        go()
         if not self.run:
             self.run = True
-            self.th = threading.Thread(target=self.pump, daemon=True)
-            self.th.start()
+            webshim.NETTICKS.append(self.pump)
 
     def host_name(self):
         return clean_name(self.name)
@@ -187,7 +188,7 @@ class Hub:
             return None
         tok = mj_net.new_token()
         lk = self.node.add(tok, [])
-        code = mj_net.encode(1, tok, self.node.candidates(), self.host_name())
+        code = ""          # the page is still preparing it; the pump fills it in
         sl = Slot(tok, lk, code)
         sl.name, sl.want = name, want
         with self.lock:
@@ -287,7 +288,7 @@ class Hub:
     def players(self):
         return [{"id": s.id, "name": s.name or "", "state": s.state, "code": s.code if s.state == "invited" else "",
                  "rtt": None if s.link.rtt is None else int(s.link.rtt * 1000), "seat": s.seat,
-                 "back": bool(s.seat is not None or s.want is not None or s.last_seat is not None), "retry": bool(s.cands)} for s in self.slots]
+                 "back": bool(s.seat is not None or s.want is not None or s.last_seat is not None), "retry": False} for s in self.slots]
 
     def info(self):
         return {"role": "host", "status": self.status, "name": self.name, "slots": self.players(), "noaids": self.noaids,
@@ -300,12 +301,19 @@ class Hub:
             print("online push:", e)
 
     def pump(self):
-        last = 0
-        while self.run and not self.app.quit:
-            time.sleep(0.1)
+        last = self._plast
+        for _once in (1,):
+            if not (self.run and not self.app.quit):
+                return False
             changed = False
             for s in list(self.slots):
                 lk = s.link
+                if not s.code and lk.local:
+                    s.code = mj_net.encode(1, s.token, lk.local, self.host_name())
+                    changed = True
+                if lk.error and not s.dropped and s.state == "invited":
+                    s.state, s.dropped, s.note = "failed", True, lk.error
+                    changed = True
                 for m in lk.recv():
                     t = m.get("t")
                     if t == "hello":
@@ -358,7 +366,7 @@ class Hub:
                     else:
                         lk.created = time.time()          # an unanswered invitation waits; it only starts the clock when the reply arrives
             if changed or time.time() - last > 1.0:
-                last = time.time()
+                last = self._plast = time.time()
                 self.push()
             if changed or time.time() - self.last_meta > 2.0:
                 self.send_meta()
@@ -730,6 +738,7 @@ class Guest:
         self.hello = False
         self.th = None
         self.worker = None
+        self._busy = False
         self.noaids = False
         self.name = ""
         self.rules = []
@@ -764,24 +773,34 @@ class Guest:
             try:
                 self.node = mj_net.Node(stun=not os.environ.get('MJ_NOSTUN'))
                 self.link = self.node.add(d["token"], d["cands"])
-                self.reply = mj_net.encode(2, d["token"], self.node.candidates(), self.name)
-                self.status, self.msg = "joining", "Send the reply code to the host and wait."
+                self.reply = ""
+                self.status, self.msg = "starting", "Getting ready..."
             except Exception as e:
                 self.status, self.msg = "lost", f"Could not start the connection: {e}"
             self.push()
-            self.th = threading.Thread(target=self.pump, daemon=True)
-            self.th.start()
-            self.worker = threading.Thread(target=self.work, daemon=True)
-            self.worker.start()
-        threading.Thread(target=go, daemon=True).start()
+            webshim.NETTICKS.append(self.pump)
+            webshim.WORKS.append(self.work)
+        go()
         return ""
 
     def pump(self):
-        while not self.dead and not self.app.quit:
-            time.sleep(0.05)
+        for _once in (1,):
+            if self.dead or self.app.quit:
+                return False
             lk = self.link
             if not lk:
                 continue
+            if lk.local and not self.reply:
+                try:
+                    self.reply = mj_net.encode(2, self.d["token"], lk.local, self.name)
+                    self.status, self.msg = "joining", "Send the reply code to the host and wait."
+                except Exception as e:
+                    self.status, self.msg = "lost", f"Could not make the reply code: {e}"
+                self.t0 = self.tj = time.time()
+                self.push()
+            if lk.error and self.status in ("starting", "joining"):
+                self.status, self.msg = "lost", lk.error
+                self.push()
             if lk.state == "punching" and time.time() - self.t0 < 900:
                 lk.created = time.time()                  # keep trying while the host gets round to pasting the reply
                 if self.status == "joining" and int(time.time() * 20) % 20 == 0:
@@ -827,15 +846,19 @@ class Guest:
         self.app.net_lost(why)
 
     def work(self):
-        th = threading.current_thread()
-        while not self.dead and not self.app.quit:
+        if self.dead or self.app.quit:
+            return False
+        if self._busy:
+            return None
+        self._busy = True
+        try:
+            self._work_all()
+        finally:
+            self._busy = False
+
+    def _work_all(self):
+        while self.q and not self.dead and not self.app.quit:
             with self.cv:
-                while not self.q and not self.dead:
-                    self.cv.wait(0.2)
-                    if self.app.quit:
-                        return
-                if self.dead:
-                    return
                 m = self.q.pop(0)
             try:
                 self.handle(m)
@@ -1061,7 +1084,7 @@ function copyMsg(id,name){var c=$('c'+id);if(!c){return;}var t=$('mt');t.value=m
  try{if(navigator.clipboard){navigator.clipboard.writeText(t.value);ok=true;}}catch(x){}
  if(!ok){try{document.execCommand('copy');}catch(x){}}
  var b=$('m'+id+'b');if(b){b.textContent='Copied';setTimeout(function(){b.textContent='Copy message';},1500);}}
-var FAILTXT='No connection was made. Both of you can press Try again at the same moment, with nothing to resend. If it keeps failing, one of you may be on a phone hotspot or a network that blocks direct connections: try another network, or link the computers with a free tool such as Tailscale and invite as normal.';
+var FAILTXT='No connection was made. Make a new invitation and try again, sending the reply back as soon as you have it. If it keeps failing, one of you may be on a phone hotspot, a work or school network, or another network that blocks direct connections: try a different network.';
 function hostView(){
  var h=S.host,t=head('Host a game','Your computer runs the game. Friends see only their own tiles.');
  if(h.status==='starting'){return t+'<div class="card st">Getting ready...</div>';}
@@ -1072,9 +1095,9 @@ function hostView(){
  t+='<div class="card"><h3>Players</h3><div class="pl"><span><b>'+esc(S.name||'You')+'</b> (host)</span><span class="ok">Here</span></div>';
  h.slots.forEach(function(s){
   if(s.state==='invited'){
-   t+='<div class="pl" style="display:block"><div class="st">Invitation'+(s.name?' for <b>'+esc(s.name)+'</b>':'')+' <small>(good for about 15 minutes)</small></div><ol><li>Copy the message (or just the code) and send it to your friend by WhatsApp, Facebook, Instagram or email.</li><li>They paste the code into their game. They should appear below within a few seconds.</li><li>Only if they say it is not connecting after 15 seconds will they send you a reply code. Paste it below.</li></ol>'+
-    '<textarea id="c'+s.id+'" readonly>'+esc(s.code)+'</textarea><div class="row"><button class="sm" id="c'+s.id+'b" onclick="copy(\'c'+s.id+'\')">Copy code</button><button class="sm" id="m'+s.id+'b" onclick="copyMsg(\''+s.id+'\',\''+esc(s.name||'').replace(/\'/g,'')+'\')">Copy message</button><button class="sm lnk" onclick="net(\'cancel\',\''+s.id+'\')">Cancel</button></div>'+
-    '<div class="row"><input id="r'+s.id+'" class="w" placeholder="Reply code (only if your friend sends one)" style="flex:1"><button class="sm" onclick="net(\'reply\',\''+s.id+'\',$(\'r'+s.id+'\').value)">Connect</button></div></div>';
+   t+='<div class="pl" style="display:block"><div class="st">Invitation'+(s.name?' for <b>'+esc(s.name)+'</b>':'')+' <small>(good for about 15 minutes; keep this page open)</small></div><ol><li>Copy the message (or just the code) and send it to your friend by WhatsApp, Facebook, Instagram or email.</li><li>They paste the code into their game. Their game then shows a reply code, which they send back to you.</li><li>Paste their reply code in the box below and press Connect. They should appear within a few seconds.</li></ol>'+
+    '<textarea id="c'+s.id+'" readonly>'+esc(s.code||'Preparing the invitation...')+'</textarea><div class="row"><button class="sm" id="c'+s.id+'b" onclick="copy(\'c'+s.id+'\')">Copy code</button><button class="sm" id="m'+s.id+'b" onclick="copyMsg(\''+s.id+'\',\''+esc(s.name||'').replace(/\'/g,'')+'\')">Copy message</button><button class="sm lnk" onclick="net(\'cancel\',\''+s.id+'\')">Cancel</button></div>'+
+    '<div class="row"><input id="r'+s.id+'" class="w" placeholder="Paste your friend\'s reply code here" style="flex:1"><button class="sm" onclick="net(\'reply\',\''+s.id+'\',$(\'r'+s.id+'\').value)">Connect</button></div></div>';
   }else{
    var cls=(s.state==='linked'||s.state==='seated')?'ok':(s.state==='connecting'?'warn':'bad');
    var btns='';
@@ -1101,12 +1124,12 @@ function joinView(){
    (g&&g.msg?'<div class="msg">'+esc(g.msg)+'</div>':'')+
    '<div class="row"><button class="big" onclick="net(\'gjoin\',$(\'nm\').value,$(\'inv\').value)">Join</button><button class="lnk" onclick="net(\'choose\')">Back</button></div></div>';
   return t;}
- var w=g.waited||0,showrep=g.reply&&g.status!=='connected'&&w>=15;
+ var w=g.waited||0,showrep=g.reply&&g.status!=='connected';
  t+='<div class="card"><h3>Connecting to '+esc(g.host||'the host')+'</h3>';
  if(g.status==='connected'){t+='<div class="st ok">'+esc(g.msg||'Connected.')+'</div>';}
  else if(!showrep){t+='<div class="st warn">Connecting... this usually takes a few seconds.</div>';}
- else{t+='<div class="msg">Not connected yet. Send this reply code to '+esc(g.host||'the host')+' (the same chat as the invitation). When they paste it, you will be connected.</div><textarea id="rep" readonly>'+esc(g.reply)+'</textarea><div class="row"><button class="sm" id="repb" onclick="copy(\'rep\')">Copy</button><button class="sm" onclick="net(\'gretry\')">Try again</button></div>';
-  if(w>=60){t+='<small class="bad" style="display:block;margin-top:6px">Still nothing. If the host sees "Could not connect", you both press Try again together. If it keeps failing, one of you may be on a phone hotspot or a network that blocks direct connections: try another network, or link the computers with a free tool such as Tailscale.</small>';}}
+ else{t+='<div class="msg">Almost there. Send this reply code to '+esc(g.host||'the host')+' (the same chat as the invitation) and keep this page open. When they paste it, you will be connected.</div><textarea id="rep" readonly>'+esc(g.reply)+'</textarea><div class="row"><button class="sm" id="repb" onclick="copy(\'rep\')">Copy</button></div>';
+  if(w>=60){t+='<small class="bad" style="display:block;margin-top:6px">Still nothing. If the host sees "Could not connect", ask them for a new invitation and start again. If it keeps failing, one of you may be on a phone hotspot, a work or school network, or another network that blocks direct connections: try a different network.</small>';}}
  if(g.status!=='connected'&&g.status!=='joining'){t+='<div class="st warn">'+esc(g.msg||'')+'</div>';}
  t+='<div class="row"><button class="sm" onclick="net(\'leave\')">Cancel</button></div></div>';
  return t;}

@@ -20,10 +20,16 @@ import queue as _real_queue
 HOST = None
 HANDLERS = {}                 # name -> function, registered by the game (like the old Web.expose_function)
 TICKS = []                    # functions the pump calls about every 0.1 s when it is not nested
+NETTICKS = []                 # the network watchers: run on every pump (about every 0.05 s), at any depth, never inside themselves
+WORKS = []                    # jobs that may wait for the person (a guest answering the host): run from the top, one at a time
+RTC = None                    # set by webnet: takes the page's messages about connections
 _msgs = collections.deque()
 _timers = []                  # (due, fn)
 _depth = 0
 _last_tick = 0.0
+_last_net = 0.0
+_in_net = False
+_in_work = False
 _save_hook = None
 BYTES_TO_PAGE = 0
 
@@ -77,6 +83,9 @@ def _dispatch(m):
         if not isinstance(out, (dict, list, str, int, float, bool)):
             out = None
         post({"t": "ret", "id": m.get("id"), "v": out})
+    elif t == "rtc":
+        if RTC is not None:
+            RTC(m)
     elif t == "closed":
         _closed.set()
 
@@ -106,9 +115,21 @@ class _Flag:
 _closed = _Flag()
 
 
+def _run_list(lst):
+    for fn in list(lst):
+        try:
+            if fn() is False and fn in lst:
+                lst.remove(fn)
+        except Exit:
+            raise
+        except Exception:
+            import traceback
+            traceback.print_exc()
+
+
 def pump(wait_s=0.0):
     """Handle messages and background jobs; if there is nothing to do, wait up to wait_s seconds for something."""
-    global _depth, _last_tick
+    global _depth, _last_tick, _last_net, _in_net, _in_work
     _depth += 1
     try:
         _ingest(0 if _msgs else wait_s * 1000.0)
@@ -125,6 +146,15 @@ def pump(wait_s=0.0):
                     raise
                 except Exception as e:
                     print("Timer failed:", e)
+        if NETTICKS and not _in_net:
+            now = _real_time.time()
+            if now - _last_net >= 0.05:
+                _last_net = now
+                _in_net = True
+                try:
+                    _run_list(NETTICKS)
+                finally:
+                    _in_net = False
         if _depth == 1:
             now = _real_time.time()
             if now - _last_tick >= 0.1:
@@ -133,6 +163,16 @@ def pump(wait_s=0.0):
                     fn()
                 if _save_hook:
                     _save_hook()
+            if WORKS and not _in_work:
+                # A job that waits for the person (a guest's turn) runs here as if it were at the top, so the
+                # background jobs (hints, saving) keep going while it waits.
+                _in_work = True
+                _depth = 0
+                try:
+                    _run_list(WORKS)
+                finally:
+                    _depth = 1
+                    _in_work = False
     finally:
         _depth -= 1
 
