@@ -4,6 +4,10 @@
   const VERSION = q.get("v") || "314.0.8";
   const BASE = q.get("base") || ("https://cdn.jsdelivr.net/pyodide/v" + VERSION + "/full/");
   const RING = 1 << 20;
+  MJ.diag = function () {
+    return "build 3 | isolated: " + window.crossOriginIsolated + " | service worker: " +
+      (navigator.serviceWorker && navigator.serviceWorker.controller ? "active" : "not active") + " | " + navigator.userAgent;
+  };
 
   if (typeof SharedArrayBuffer === "undefined" || !window.crossOriginIsolated) {
     if (!sessionStorage.getItem("mjcoi")) {

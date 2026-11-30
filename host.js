@@ -46,7 +46,7 @@
       case "reload": location.reload(); break;
       case "status": veilShow(m.text, m.pct); break;
       case "exit": veilShow("The game has closed. Reload this page to play again.", 100); document.getElementById("again").hidden = false; break;
-      case "fatal": veilShow("Sorry, the game stopped.", 0); document.getElementById("err").textContent = m.text || ""; document.getElementById("again").hidden = false; break;
+      case "fatal": veilShow("Sorry, the game stopped.", 0); document.getElementById("err").textContent = (m.text || "") + "\n\n" + (window.MJ && MJ.diag ? MJ.diag() : ""); document.getElementById("again").hidden = false; break;
     }
   }
   window.MJ = {
