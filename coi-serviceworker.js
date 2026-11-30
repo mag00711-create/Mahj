@@ -1,6 +1,6 @@
 /* Makes the page "cross-origin isolated" (needed for fast messaging with the game's background worker) on hosts such as
    GitHub Pages that cannot set the headers themselves. Registers itself, then reloads the page once. */
-/* build 3 */
+/* build 4 */
 if (typeof window === "undefined") {
   // Chrome, Edge and Firefox can load files from other sites (the Python download) without extra help when the page
   // is isolated in "credentialless" mode. Safari cannot, so for it the files are fetched here and passed on.
@@ -27,12 +27,14 @@ if (typeof window === "undefined") {
   });
 } else {
   (async () => {
-    if (window.crossOriginIsolated) return;
     if (!window.isSecureContext || !navigator.serviceWorker) return;
     try {
+      // Always register, even when the page is already isolated: this is how an older copy of this helper gets replaced.
       const reg = await navigator.serviceWorker.register(document.currentScript.src);
-      reg.addEventListener("updatefound", () => location.reload());
-      if (reg.active && !navigator.serviceWorker.controller) location.reload();
+      let n = 0; try { n = +sessionStorage.getItem("mjsw") || 0; } catch (e) {}
+      const again = () => { if (n >= 3) return; try { sessionStorage.setItem("mjsw", String(n + 1)); } catch (e) {} location.reload(); };
+      navigator.serviceWorker.addEventListener("controllerchange", again);
+      if (!window.crossOriginIsolated && reg.active && !navigator.serviceWorker.controller) again();
     } catch (e) { console.error("Could not set up the page:", e); }
   })();
 }
