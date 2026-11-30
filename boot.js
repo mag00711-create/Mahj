@@ -2,10 +2,10 @@
 (function () {
   const q = new URLSearchParams(location.search);
   const VERSION = q.get("v") || "314.0.8";
-  const BASE = q.get("base") || ("https://cdn.jsdelivr.net/pyodide/v" + VERSION + "/full/");
+  const NUMPY = q.get("numpy") || ("https://cdn.jsdelivr.net/pyodide/v" + VERSION + "/full/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl");
   const RING = 1 << 20;
   MJ.diag = function () {
-    return "build 4 | isolated: " + window.crossOriginIsolated + " | service worker: " +
+    return "build 5 | isolated: " + window.crossOriginIsolated + " | service worker: " +
       (navigator.serviceWorker && navigator.serviceWorker.controller ? "active" : "not active") + " | " + navigator.userAgent;
   };
 
@@ -33,7 +33,7 @@
   }
   function drain() { while (backlog.length && tryWrite(backlog[0])) backlog.shift(); if (backlog.length) setTimeout(drain, 20); }
 
-  const worker = new Worker("worker.js");
+  const worker = new Worker("worker.js", { type: "module" });
   const transport = {
     onmessage: null,
     send(msg) { backlog.push(enc.encode(JSON.stringify(msg))); drain(); },
@@ -42,5 +42,5 @@
   worker.onerror = (e) => { if (transport.onmessage) transport.onmessage({ t: "fatal", text: "Worker error: " + (e.message || e) }); };
   MJ.attach(transport);
   window.addEventListener("pagehide", () => { try { transport.send({ t: "closed" }); } catch (e) {} });
-  worker.postMessage({ sab: sab, base: BASE, files: MJ.savedFiles() });
+  worker.postMessage({ sab: sab, numpy: NUMPY, files: MJ.savedFiles() });
 })();

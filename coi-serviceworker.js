@@ -1,6 +1,6 @@
 /* Makes the page "cross-origin isolated" (needed for fast messaging with the game's background worker) on hosts such as
    GitHub Pages that cannot set the headers themselves. Registers itself, then reloads the page once. */
-/* build 4 */
+/* build 5 */
 if (typeof window === "undefined") {
   // Chrome, Edge and Firefox can load files from other sites (the Python download) without extra help when the page
   // is isolated in "credentialless" mode. Safari cannot, so for it the files are fetched here and passed on.

@@ -1,3 +1,4 @@
+import { loadPyodide } from "./pyodide/pyodide.mjs";
 /* The game's Python runs here, away from the page, so the page never freezes. */
 let ring, data, ctrl;
 const RING = 1 << 20;
@@ -25,14 +26,19 @@ function status(text, pct) { postMessage({ s: JSON.stringify({ t: "status", text
 
 onmessage = async (e) => {
   const m = e.data;
+  let stage = "starting";
   try {
     ring = m.sab; ctrl = new Int32Array(ring, 0, 4); data = new Uint8Array(ring, 16, RING);
-    status("Downloading Python (first time only, about 15 seconds)...", 10);
-    importScripts(m.base + "pyodide.js");
-    const py = await loadPyodide({ indexURL: m.base });
-    status("Downloading numpy...", 40);
-    await py.loadPackage("numpy");
-    if (!py.runPython("import importlib.util as u; u.find_spec('numpy') is not None")) throw new Error("numpy could not be downloaded");
+    stage = "loading Python (from this site)";
+    status("Loading Python...", 10);
+    const core = new URL("pyodide/", self.location.href).href;
+    const py = await loadPyodide({ indexURL: core });
+    stage = "downloading numpy (from " + (m.numpy.split("/")[2] || "the web") + ")";
+    status("Downloading numpy (first time only)...", 40);
+    const errs = [];
+    await py.loadPackage(m.numpy, { errorCallback: (t) => errs.push(t) });
+    if (!py.runPython("import importlib.util as u; u.find_spec('numpy') is not None")) throw new Error("numpy did not install. " + errs.join(" | ").slice(0, 400));
+    stage = "loading the game files";
     status("Loading the game...", 65);
     const man = await (await fetch("game/manifest.json")).json();
     py.FS.mkdirTree("/mj");
@@ -43,10 +49,11 @@ onmessage = async (e) => {
     }
     self.mjhost = { wait: (ms) => readMsgs(ms), post: (s) => postMessage({ s: s }) };
     self.mjfiles = JSON.stringify(m.files || {});
+    stage = "starting the game";
     status("Starting...", 85);
     py.runPython("import sys, json, js\nsys.path.insert(0, '/mj')\nimport webmain\nwebmain.start(js.mjhost, '/mj', json.loads(js.mjfiles))");
     postMessage({ s: JSON.stringify({ t: "exit" }) });
   } catch (err) {
-    postMessage({ s: JSON.stringify({ t: "fatal", text: String(err && err.message || err) + "\n" + String(err && err.stack || "") }) });
+    postMessage({ s: JSON.stringify({ t: "fatal", text: "Step: " + stage + "\n" + String(err && err.message || err) + "\n" + String(err && err.stack || "") }) });
   }
 };
