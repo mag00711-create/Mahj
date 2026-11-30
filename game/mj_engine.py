@@ -8,8 +8,8 @@ handtable.npz (built by mj_tablegen.py) plus four short rule matchers for the ha
 large for a table.  Nothing here touches the screen; mj_app.py drives it.
 """
 import random
-import threading
-import time
+from webshim import threading
+from webshim import time
 from itertools import permutations
 from pathlib import Path
 
@@ -574,7 +574,7 @@ class Game:
         if goulash:
             self.goulash()
             io.on_goulash_done()
-        threading.Thread(target=self._prewarm, daemon=True).start()
+        pass
         jokers_on = bool(goulash and not io.online())
         cur = self.dealer
         need_draw = False

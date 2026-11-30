@@ -3,119 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mah Jong Web Test</title>
+<title>Mah Jong Trainer by Chris</title>
+<script src="coi-serviceworker.js"></script>
 <style>
-  :root { --bg:#1e2b22; --panel:#26362b; --fg:#f4ecd0; --dim:#b9b59c; --gold:#e8c66a; --bad:#ff9a8a; --ok:#9fdc9f; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 Georgia, serif; }
-  main { max-width:720px; margin:0 auto; padding:32px 16px 64px; }
-  h1 { margin:0 0 4px; font-size:30px; letter-spacing:.12em; color:var(--gold); font-weight:normal; }
-  p { margin:8px 0; color:var(--dim); }
-  button { font:inherit; background:var(--gold); color:#1e2b22; border:0; border-radius:6px; padding:10px 22px; cursor:pointer; margin:16px 8px 8px 0; }
-  button:disabled { opacity:.5; cursor:default; }
-  button.sec { background:transparent; color:var(--gold); border:1px solid var(--gold); }
-  .bar { height:8px; background:#0006; border-radius:4px; overflow:hidden; margin:16px 0 4px; }
-  .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .3s; }
-  #status { min-height:1.5em; color:var(--fg); }
-  table { width:100%; border-collapse:collapse; margin-top:16px; background:var(--panel); border-radius:6px; overflow:hidden; }
-  td { padding:8px 12px; border-bottom:1px solid #0004; }
-  td:last-child { text-align:right; font-variant-numeric:tabular-nums; color:var(--gold); white-space:nowrap; }
-  .err { color:var(--bad); white-space:pre-wrap; }
-  small { color:var(--dim); }
-  details { margin-top:24px; color:var(--dim); }
-  pre { white-space:pre-wrap; background:#0004; padding:10px; border-radius:6px; font-size:13px; }
+  html, body { height: 100%; margin: 0; background: #1e2b22; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #1e2b22; }
+  #veil { position: fixed; inset: 0; background: #1e2b22; color: #f4ecd0; font-family: Georgia, serif; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
+  #veil[hidden] { display: none; }
+  #vt { font-size: 42px; letter-spacing: .14em; color: #e8c66a; }
+  #vbar { margin-top: 30px; width: min(260px, 80vw); height: 8px; background: #0006; border-radius: 4px; overflow: hidden; }
+  #vfill { height: 100%; width: 3%; background: #e8c66a; transition: width .5s; }
+  #vtext { margin-top: 16px; min-height: 1.5em; color: #b9b59c; }
+  #again { margin-top: 20px; font: inherit; background: #e8c66a; color: #1e2b22; border: 0; border-radius: 6px; padding: 10px 22px; cursor: pointer; }
+  #again[hidden] { display: none; }
+  #err { margin-top: 16px; max-width: 700px; max-height: 40vh; overflow: auto; text-align: left; color: #ff9a8a; white-space: pre-wrap; font: 12px/1.4 monospace; }
 </style>
 </head>
 <body>
-<main>
-  <h1>MAH JONG</h1>
-  <p>Web test. This runs the game's advice engine inside your browser, with nothing installed, and times it. Nothing is sent anywhere.</p>
-  <button id="go">Run the test</button>
-  <button id="copy" class="sec" hidden>Copy results</button>
-  <div class="bar"><i id="fill"></i></div>
-  <div id="status">Ready. The first run downloads about 20-40 MB, then it is cached.</div>
-  <table id="res" hidden></table>
-  <p id="note"></p>
-  <details><summary>Details</summary><pre id="info"></pre></details>
-</main>
-<script>
-// Pyodide (Python for the browser) comes from the official CDN. ?v=VERSION or ?base=URL can override it for testing.
-const q = new URLSearchParams(location.search);
-const VERSION = q.get("v") || "314.0.8";
-const BASE = q.get("base") || ("https://cdn.jsdelivr.net/pyodide/v" + VERSION + "/full/");
-const FILES = ["bench.py", "game/Trainer.py", "game/mj_engine.py", "game/handtable.npz"];
-const $ = id => document.getElementById(id);
-const fill = p => { $("fill").style.width = p + "%"; };
-const say = t => { $("status").textContent = t; };
-let report = "";
-
-function loadScript(src) {
-  return new Promise((ok, bad) => {
-    const s = document.createElement("script");
-    s.src = src; s.onload = ok; s.onerror = () => bad(new Error("Could not load " + src));
-    document.head.appendChild(s);
-  });
-}
-
-async function run() {
-  $("go").disabled = true; $("res").hidden = true; $("copy").hidden = true; $("note").textContent = "";
-  const T = {};
-  try {
-    let t0 = performance.now();
-    say("Step 1 of 4: downloading Python..."); fill(5);
-    await loadScript(BASE + "pyodide.js");
-    const py = await loadPyodide({ indexURL: BASE });
-    T.python = (performance.now() - t0) / 1000; fill(30);
-
-    t0 = performance.now();
-    say("Step 2 of 4: downloading numpy..."); 
-    await py.loadPackage("numpy");
-    if (!py.runPython("import importlib.util as u; u.find_spec('numpy') is not None")) throw new Error("numpy could not be downloaded. Check the internet connection, or try ?v=0.29.3 on the end of the page address.");
-    T.numpy = (performance.now() - t0) / 1000; fill(55);
-
-    t0 = performance.now();
-    say("Step 3 of 4: loading the game files...");
-    py.FS.mkdirTree("/mj/game");
-    for (const f of FILES) {
-      const r = await fetch(f);
-      if (!r.ok) throw new Error("Missing file " + f + " (HTTP " + r.status + ")");
-      py.FS.writeFile("/mj/" + f, new Uint8Array(await r.arrayBuffer()));
-    }
-    T.files = (performance.now() - t0) / 1000; fill(70);
-
-    say("Step 4 of 4: running the advice engine (about 10-60 seconds)...");
-    await new Promise(r => setTimeout(r, 50));
-    py.runPython("import sys; sys.path.insert(0,'/mj')");
-    const out = py.runPython("import bench; r = bench.run('/mj/game'); r").toJs();
-    const rows = out[0].map(x => [x[0], x[1]]);
-    fill(100); say("Done.");
-
-    const fmt = s => s.toFixed(2) + " s";
-    let html = "";
-    html += `<tr><td>Download Python</td><td>${fmt(T.python)}</td></tr>`;
-    html += `<tr><td>Download numpy</td><td>${fmt(T.numpy)}</td></tr>`;
-    html += `<tr><td>Load game files</td><td>${fmt(T.files)}</td></tr>`;
-    for (const [k, v] of rows) html += `<tr><td>${k}</td><td>${fmt(v)}</td></tr>`;
-    $("res").innerHTML = html; $("res").hidden = false;
-
-    report = "Mah Jong web test\n" + navigator.userAgent + "\nCPU threads: " + (navigator.hardwareConcurrency || "?") +
-      "\nPyodide " + VERSION + "\n" + [["Download Python", T.python], ["Download numpy", T.numpy], ["Load game files", T.files], ...rows]
-      .map(([k, v]) => k.padEnd(40) + v.toFixed(2) + " s").join("\n");
-    $("info").textContent = report; $("copy").hidden = false;
-    $("note").textContent = "For comparison, the same three advice runs take about 3.4, 4.6 and 4.7 seconds on a fast desktop Python.";
-  } catch (e) {
-    fill(0); say("The test stopped.");
-    const m = document.createElement("div"); m.className = "err"; m.textContent = String(e && e.message || e);
-    $("note").textContent = ""; $("note").appendChild(m);
-    $("info").textContent = String(e && e.stack || e);
-  } finally { $("go").disabled = false; }
-}
-$("go").onclick = run;
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(report); $("copy").textContent = "Copied"; }
-  catch (e) { $("info").parentElement.open = true; }
-};
-$("info").textContent = navigator.userAgent;
-</script>
+<iframe id="game" title="Mah Jong"></iframe>
+<div id="veil">
+  <div id="vt">MAH JONG</div>
+  <div id="vbar"><div id="vfill"></div></div>
+  <div id="vtext">Starting...</div>
+  <button id="again" hidden>Play again</button>
+  <div id="err"></div>
+</div>
+<script src="host.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>

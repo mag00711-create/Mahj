@@ -1,0 +1,89 @@
+# (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
+"""
+mj_web.py (web version) - the "window" is a page in the browser. Same names as the desktop version, so the game
+does not notice: set_content shows a page, evaluate runs a line of JavaScript in it, and clicks in the page
+arrive as calls to the functions the game registered with expose_function.
+"""
+import json
+import re
+from pathlib import Path
+
+import webshim
+from mj_theme import themeize
+
+BASE = Path(__file__).resolve().parent
+
+
+def press_f11():
+    return False        # the page itself switches full screen on (see the shim below)
+
+
+class Web:
+    def __init__(self):
+        self.handlers = webshim.HANDLERS
+        self.closed = webshim._closed
+        self.html = ""
+        self.ver = 1
+        self.theme_id = "plum"
+        self._tc = (0, "")
+        self.tiles_dir = BASE / "tiles"
+
+    def _shim(self):
+        names = json.dumps(sorted(self.handlers))
+        return ("<script>(function(){var N=%s;"
+                "N.forEach(function(n){window['py_'+n]=function(){var a=[].slice.call(arguments);"
+                "try{return parent.__mjcall(n,a)}catch(e){return Promise.resolve(null)}}});"
+                "window.py_fullscreen=function(){try{var d=parent.document;"
+                "if(d.fullscreenElement){d.exitFullscreen()}else{d.documentElement.requestFullscreen()}}catch(e){}"
+                "return Promise.resolve(true)};})();</script>") % names
+
+    def page(self):
+        html = self.html
+        try:
+            if self._tc[0] != self.ver:
+                self._tc = (self.ver, themeize(html, "@@T@@"))
+            html = self._tc[1].replace('"@@T@@"', '"%s"' % self.theme_id)
+        except Exception as e:
+            print("Theme step skipped:", e)
+        html = html.replace("/tiles/", "tiles/")
+        m = re.match(r"\s*<!doctype[^>]*>", html, re.I)
+        if m:
+            return html[:m.end()] + self._shim() + html[m.end():]
+        return self._shim() + html
+
+    def set_content(self, html):
+        self.html = html
+        self.ver += 1
+        webshim.post({"t": "content", "html": self.page()})
+
+    def evaluate(self, js, arg=None):
+        webshim.post({"t": "eval", "js": js, "arg": arg})
+
+    def goto(self, *_a, **_k):
+        pass
+
+    def wait_for_timeout(self, ms):
+        webshim.sleep(ms / 1000.0)
+
+    def bring_to_front(self):
+        pass
+
+    def expose_function(self, name, fn):
+        self.handlers[name.replace("py_", "", 1) if name.startswith("py_") else name] = fn
+
+    def close_window(self):
+        webshim.save_now()
+        webshim.post({"t": "exit"})
+
+    def start(self):
+        return 0
+
+    def open_window(self):
+        pass
+
+    def kill_window(self):
+        pass
+
+
+def early(open_window=True):
+    return Web()
