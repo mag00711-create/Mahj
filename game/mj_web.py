@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import webshim
+import mj_phone
 from mj_theme import themeize
 
 BASE = Path(__file__).resolve().parent
@@ -52,6 +53,9 @@ class Web:
         except Exception as e:
             print("Theme step skipped:", e)
         html = html.replace("/tiles/", "tiles/")
+        k = html.rfind("</body>")                       # the phone layout goes last so its rules win
+        extra = "<style>" + mj_phone.CSS + "</style><script>" + mj_phone.JS + "</script>"
+        html = html[:k] + extra + html[k:] if k >= 0 else html + extra
         m = re.match(r"\s*<!doctype[^>]*>", html, re.I)
         if m:
             return html[:m.end()] + self._shim() + html[m.end():]

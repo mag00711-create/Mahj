@@ -12,16 +12,16 @@
   const DW = 1000, DH = 620;
   const stage = document.getElementById("stage"), turn = document.getElementById("turn");
   let stay = false;
+  const PHONE_MAX = 600;                         // narrower than this: the game uses its own phone layout, at the true screen size
   function fit() {
     const vv = window.visualViewport;
     const vw = Math.round(vv ? vv.width : window.innerWidth), vh = Math.round(vv ? vv.height : window.innerHeight);
-    const s = Math.min(1, vw / DW);              // by width only: the game page scrolls up and down by itself, as on a computer
+    const phone = vw <= PHONE_MAX;
+    const s = phone ? 1 : Math.min(1, vw / DW);  // a wider small screen (a phone held sideways): scale the desktop layout by width
     stage.style.width = Math.ceil(vw / s) + "px";
     stage.style.height = Math.ceil(vh / s) + "px";
     stage.style.transform = s < 1 ? "scale(" + s + ")" : "none";
-    let touch = false;
-    try { touch = matchMedia("(pointer: coarse)").matches; } catch (e) {}
-    turn.hidden = !(touch && vh > vw && vw < 700 && !stay);
+    turn.hidden = true;
     window.MJ && (MJ.scale = s);
   }
   window.addEventListener("resize", fit);
@@ -73,7 +73,47 @@
       case "fatal": veilShow("Sorry, the game stopped.", 0); document.getElementById("err").textContent = (m.text || "") + "\n\n" + (window.MJ && MJ.diag ? MJ.diag() : ""); document.getElementById("again").hidden = false; break;
     }
   }
+  // "Install as an app": Android/Chrome offers a real prompt; iPhones need Share > Add to Home Screen.
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  function install() {
+    if (installEvt) { installEvt.prompt(); installEvt = null; return "prompted"; }
+    return standalone() ? "installed" : (/iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : "manual");
+  }
+  // An invite link looks like  .../Mahj/#join=CODE : keep the code for the lobby to fill in, and tidy the address bar.
+  let joinCode = "";
+  try { const m = /[#&]join=([^&]+)/.exec(location.hash); if (m) { joinCode = decodeURIComponent(m[1]); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {}
+  function canShare() { return !!navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function share(text, url) { try { navigator.share({ title: "Mah Jong invitation", text: text }).catch(() => {}); } catch (e) {} }
+  // Backup / restore of everything the game keeps (records, players, settings) as one small file.
+  function backup() {
+    const data = JSON.stringify({ mahjong: 1, saved: new Date().toISOString(), files: savedFiles() });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    a.download = "mahjong-records-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function restore() {
+    const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json";
+    i.onchange = () => {
+      const f = i.files && i.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (!d || !d.mahjong || !d.files) throw new Error("not a backup");
+          if (!confirm("Replace the records and settings on this device with the ones in this backup?")) return;
+          saveFiles(d.files); location.reload();
+        } catch (e) { alert("That file is not a Mah Jong backup."); }
+      };
+      r.readAsText(f);
+    };
+    i.click();
+  }
   window.MJ = {
+    base: location.origin + location.pathname, joinCode: joinCode, canShare: canShare, share: share, backup: backup, restore: restore,
+    install: install, standalone: standalone,
     savedFiles: savedFiles,
     send: function (m) { if (transport) transport.send(m); },
     attach: function (t) { transport = t; t.onmessage = onmsg; },
