@@ -124,6 +124,35 @@ body.phone #catalog .hand.cat .t{--h:30px !important}
 body.phone #catalog .finrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 body.phone #catalog .fgt{height:auto !important}
 body.phone .catjump{position:static !important;font-size:12px;gap:4px 10px;padding:4px}
+
+/* ---- before the game: no table, just the screen, and it scrolls ---- */
+body.phone:not(.ingame) #felt{display:none !important}
+body.phone #setup,body.phone #catalog{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body.phone.noaids #adv{display:none !important}
+body.phone:not(.ingame) #catalog,body.phone:not(.ingame) #adv,body.phone:not(.ingame) #phpos{display:none !important}
+
+/* ---- carrying a tile: the place it will land lights up ---- */
+body.phone.phz-discard #wallbox,body.phone.phz-discard #players{box-shadow:0 0 0 3px #7cfc9a inset,0 0 14px #7cfc9a88}
+body.phone.phz-lock #tray{box-shadow:0 0 0 3px #ffd54a inset,0 0 14px #ffd54a88;background:#2a2a10 !important}
+body.phone.phz-unlock #rack{box-shadow:0 0 0 3px #8ec5ff inset}
+body.phone.phdrag .rt.sel{opacity:.35;transform:none}
+/* tiles-left dots go under the tile, not above it */
+body.phone .rt .rm{top:auto;bottom:-9px;height:8px}
+body.phone .rt .rm i{width:5px;height:5px}
+body.phone #rack{padding-bottom:10px !important}
+/* the "Locked" label must never sit under tiles: it hides as soon as one set is locked */
+body.phone #tray:has(.mset,.rt) .zl{display:none !important}
+body.phone #setup h1,body.phone #setup h2,body.phone #setup .big{letter-spacing:.04em !important}
+body.phone #rack.zone{row-gap:13px !important}
+
+#phtip{position:fixed;left:10px;right:10px;bottom:12px;z-index:400;background:#2a1d3a;border:2px solid #e8c66a;border-radius:14px;padding:12px 14px;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px #000a;display:flex;flex-direction:column;gap:6px}
+#phtip b{font-size:16px;color:#e8c66a}
+#phtip div{display:flex;gap:8px;justify-content:flex-end}
+#phtip button{height:38px;padding:0 16px;border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 14px system-ui}
+#phtip button#phtipgo{background:#e8c66a;color:#241a05;border-color:#e8c66a}
+body.roomon .pl[style*="display:block"]{display:none !important}
+body.roomon button[onclick="net('invite')"]{display:none !important}
+body.roomjoin #w .msg,body.roomjoin #w textarea#rep,body.roomjoin #w #repb{display:none !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -161,6 +190,28 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       if (S.opts.hint && window.aidsToggle) { window.aidsToggle(); }
     } catch (e) {}
   }
+  /* ---------- first visit: a one-time tip about Add to Home Screen (full screen, no address bar); the menu keeps the button ---------- */
+  var tipShown = false;
+  function tip() {
+    if (tipShown || window.innerWidth > 600) { return; } tipShown = true;
+    try {
+      var m = parent.MJ; if (!m || (m.standalone && m.standalone()) || localStorage.getItem('mjphone.tip')) { return; }
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      var d = D.createElement('div'); d.id = 'phtip';
+      d.innerHTML = '<b>Tip: full screen</b><span>' + (ios ? 'Tap the Share button in Safari, then Add to Home Screen. The game then opens like an app with no address bar.' : 'Install this game as an app so it opens full screen with no address bar. You can also do it any time from the menu.') + '</span><div><button id="phtipgo">' + (ios ? 'OK' : 'Install') + '</button><button id="phtipx">Not now</button></div>';
+      D.body.appendChild(d);
+      var done = function () { try { localStorage.setItem('mjphone.tip', '1'); } catch (e) {} d.remove(); };
+      $('phtipgo').onclick = function () { if (!ios) { m.install(); } done(); };
+      $('phtipx').onclick = done;
+    } catch (e) {}
+  }
+  var fsTried = false;
+  function fullOnTap() {
+    if (fsTried || window.innerWidth > 600) { return; } fsTried = true;
+    try { if (parent.MJ && !(parent.MJ.standalone && parent.MJ.standalone())) { parent.MJ.goFull(); } } catch (e) {}
+  }
+  D.addEventListener('pointerup', fullOnTap, { capture: true, once: true });
+  setTimeout(tip, 2500);
   function build() {
     if ($('phbar')) { return; }
     var bar = D.createElement('div'); bar.id = 'phbar';
@@ -186,6 +237,11 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     x.appendChild(menuBtn('Install app', function () {
       var r = M() && M().install(); var m = { ios: 'On iPhone: tap the Share button in Safari, then Add to Home Screen.', installed: 'Already installed as an app.', manual: 'Open your browser menu and choose Install app, or Add to Home screen.', prompted: '' }[r] || '';
       if (m) { toast(m); } }));
+    x.appendChild(menuBtn('Friends', function () { if (M() && M().friends) { M().friends.open(); } }));
+    x.appendChild(menuBtn('Send problem report', function () { if (M()) { M().report(); toast('A report file was saved to your downloads. Please send it to Chris.'); } }));
+    x.appendChild(menuBtn('Main menu (leave game)', function () {
+      if (window.confirm('Leave this game and go back to the start? Your records are kept.')) { var m = M(); if (m) { m.mainMenu(); } }
+    }));
     x.appendChild(menuBtn('Save records', function () { if (M()) { M().backup(); toast('Backup file saved to your downloads.'); } }));
     x.appendChild(menuBtn('Restore records', function () { if (M()) { M().restore(); } }));
     var sw = $('swrows'); if (sw) { var h = D.createElement('h4'); h.textContent = 'TILES'; x.appendChild(h); while (sw.firstChild) { x.appendChild(sw.firstChild); } }
@@ -243,12 +299,12 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   function showPreview(el, x, y, label, kind) {
     var c = codeOf(el); if (!c) { return; }
-    var p = mkPreview(), h = Math.round(Math.min(150, window.innerWidth * 0.34)), w = Math.round(h * 0.8);
+    var p = mkPreview(), h = Math.round(Math.min((G && G.drag) ? 84 : 150, window.innerWidth * 0.34)), w = Math.round(h * 0.8);
     if (p.getAttribute('data-c') !== c + '|' + h) { p.innerHTML = tl(c, h) + '<div class="pvl"></div>'; p.setAttribute('data-c', c + '|' + h); }
     p.querySelector('.pvl').textContent = label || '';
     p.className = kind || ''; p.style.display = 'block';
     var left = Math.max(6, Math.min(window.innerWidth - (w + 24) - 6, x - (w + 24) / 2));
-    var rr = rect('rack'), top = Math.max(46, (rr ? rr.top : y) - h - 64);
+    var rr = rect('rack'), top = (G && G.drag) ? Math.max(44, y - h - 26) : Math.max(46, (rr ? rr.top : y) - h - 64);
     p.style.left = left + 'px'; p.style.top = top + 'px';
   }
   function hidePreview() { if (pv) { pv.style.display = 'none'; } }
@@ -258,7 +314,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   function zoneOf(x, y) {                           // where the finger is, compared with the two rows of tiles
     var rk = rect('rack'), tr = rect('tray'); if (!rk || !tr) { return 'rack'; }
-    if (y < rk.top - 18) { return 'up'; }
+    if (y < rk.top - ((G && G.drag) ? 4 : 18)) { return 'up'; }
     if (y <= rk.bottom + 4) { return 'rack'; }
     if (y <= tr.bottom + 2) { return 'tray'; }
     return 'down';
@@ -273,7 +329,9 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   function refresh() {
     var m = modeNow();
     if (m !== G.mode) { if (m !== 'pick') { buzz(12); } G.mode = m; }
-    if (m === 'pick') {
+    var bc = D.body.classList; bc.toggle('phz-discard', G.drag && m === 'discard'); bc.toggle('phz-lock', G.drag && (m === 'lock'));
+    bc.toggle('phz-unlock', G.drag && m === 'unlock'); bc.toggle('phdrag', !!G.drag);
+    if (m === 'pick' && !G.drag) {
       var el = nearest(G.origin, G.x, G.y); if (el) { G.el = el; }
     }
     mark(G.el);
@@ -294,19 +352,22 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     e.preventDefault(); e.stopPropagation();
     G.x = e.clientX; G.y = e.clientY;
     if (Math.abs(G.x - G.x0) + Math.abs(G.y - G.y0) > 9) { G.moved = true; }
+    // a mostly-up-or-down pull picks the tile up: it then follows the finger and is dropped on the board (discard) or the Locked row (lock)
+    if (!G.drag && Math.abs(G.y - G.y0) > 14 && Math.abs(G.y - G.y0) > Math.abs(G.x - G.x0) * 0.8) { G.drag = true; buzz(10); }
     refresh();
   }
   function onUp(e) {
     if (!G || e.pointerId !== G.id) { return; }
     e.preventDefault(); e.stopPropagation();
-    var g = G; G = null; hidePreview(); mark(null);
+    var g = G; G = null; hidePreview(); mark(null); clearZones();
     lastTap = Date.now();
     if (!g.moved && Date.now() - g.t0 < 450) { openSheet(g.el); return; }     // a plain tap: buttons instead
     var id = +g.el.getAttribute('data-id');
     if (g.mode === 'discard') { buzz(25); discardTile(id); }
     else if (g.mode === 'lock' || g.mode === 'unlock') { buzz(25); stage(id); }
   }
-  function onCancel(e) { if (G && e.pointerId === G.id) { G = null; hidePreview(); mark(null); } }
+  function clearZones() { D.body.classList.remove('phz-discard', 'phz-lock', 'phz-unlock', 'phdrag'); }
+  function onCancel(e) { if (G && e.pointerId === G.id) { G = null; hidePreview(); mark(null); clearZones(); } }
 
   /* ---------- tap on a tile: a big picture with Discard and Lock buttons (the fallback to sliding) ---------- */
   function closeSheet() { if (sheet) { sheet.remove(); sheet = null; mark(null); } }
@@ -408,5 +469,160 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var inv = D.getElementById('inv'), j = P().joinCode;
     if (inv && j && !inv.value && !inv.getAttribute('data-j')) { inv.setAttribute('data-j', '1'); inv.value = j; try { inv.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
   }, 500);
+})();
+
+/* ---------- Room codes, open tables and friends (needs the room server; see config.js) ---------- */
+(function () {
+  var D = document;
+  function MJp() { try { return parent.MJ || null; } catch (e) { return null; } }
+  function R() { var m = MJp(); return m && m.rooms && m.rooms.enabled() ? m.rooms : null; }
+  function $(i) { return D.getElementById(i); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ver() { try { return String(S.ver || ''); } catch (e) { return ''; } }
+  function inW() { return $('w'); }
+  var lastInv = 0, roomVal = '', msg = '', busy = false, tables = null, tAt = 0;
+
+  function share(text, url, how, btn) {
+    var m = MJp();
+    if (how === 'send') { m.share(text, url); }
+    else if (how === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); }
+    else if (how === 'mail') { window.open('mailto:?subject=' + encodeURIComponent('Mah Jong invitation') + '&body=' + encodeURIComponent(text)); }
+    else { try { parent.navigator.clipboard.writeText(how === 'link' ? url : text); } catch (e) {} if (btn) { var o = btn.getAttribute('data-o') || btn.textContent; btn.setAttribute('data-o', o); btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = o; }, 1600); }
+      if (how === 'msgr') { setTimeout(function () { window.open('https://www.messenger.com/', '_blank'); }, 500); } if (how === 'ig') { setTimeout(function () { window.open('https://www.instagram.com/direct/inbox/', '_blank'); }, 500); } }
+  }
+
+  /* ----- host ----- */
+  function hostTick(r) {
+    var h = S.host; if (!h || h.status === 'starting' || h.status === 'nonet') { return; }
+    r.inLobby();
+    var occ = 0, inv = 0, offers = {}, i;
+    for (i = 0; i < h.slots.length; i++) {
+      var st = h.slots[i].state;
+      if (st === 'linked' || st === 'seated' || st === 'connecting') { occ++; }
+      if (st === 'invited') { inv++; if (h.slots[i].code) { offers[h.slots[i].id] = h.slots[i].code; } }
+    }
+    var free = Math.max(0, 3 - occ);
+    r.setInfo({ free: free, name: S.name || '' });
+    if (!r.longMode) {
+      r.setOffers(offers);
+      var want = Math.min(free, 2);
+      if (inv < want && Date.now() - lastInv > 1500 && r.host) { lastInv = Date.now(); try { net('invite'); } catch (e) {} }
+      var reps = r.takeReplies(); for (i = 0; i < reps.length; i++) { try { net('reply', reps[i].slot, reps[i].code); } catch (e) {} }
+    }
+    D.body.classList.toggle('roomon', !r.longMode && !!r.host);
+    if (!r.host && !r.making) { r.ensureRoom(S.name || 'Host', ver()); }
+    drawRoomCard(r);
+  }
+  function drawRoomCard(r) {
+    var w = inW(), c = $('roomcard'); if (!w) { return; }
+    var key = r.longMode + '|' + r.state + '|' + (r.host ? r.host.room : '') + '|' + r.wantOpen + '|' + !!r.making;
+    if (c && c.getAttribute('data-k') === key) { return; }
+    if (!c) { c = D.createElement('div'); c.id = 'roomcard'; c.className = 'card'; var f = w.querySelector('.card'); if (f && f.nextSibling) { w.insertBefore(c, f.nextSibling); } else { w.appendChild(c); } }
+    c.setAttribute('data-k', key);
+    var html = '<h3>Room code</h3>';
+    if (r.longMode) {
+      html += '<div class="sm">Using long invitation codes. <button class="sm" id="rcs">Use a room code instead</button></div>';
+    } else if (r.host) {
+      var link = r.link(r.host.room);
+      html += '<div style="font:700 44px/1.1 Georgia,serif;letter-spacing:.18em;text-align:center;color:#ffd54a;margin:6px 0">' + r.host.room + '</div>' +
+        '<div class="sm" style="text-align:center">Friends choose <b>Join a game</b> and type this code, or tap the link you send them. They connect by themselves: no long codes.</div>' +
+        '<div class="row" id="rcb" style="flex-wrap:wrap"></div>' +
+        '<div class="row"><label><input type="checkbox" id="rco" ' + (r.wantOpen ? 'checked' : '') + '> Show this table in the list of open tables (anyone can join)</label></div>' +
+        '<div class="row"><button class="sm lnk" id="rcl">Use long invitation codes instead</button></div>';
+      setTimeout(function () {
+        var b = $('rcb'); if (!b) { return; }
+        var text = 'Come and play Mah Jong with me! Tap this link, or choose Join a game and type the room code ' + r.host.room + ':\n\n' + link;
+        var m = MJp(), defs = [['Send...', 'send'], ['WhatsApp', 'wa'], ['Email', 'mail'], ['Copy link', 'link'], ['Messenger', 'msgr'], ['Instagram', 'ig']];
+        defs.forEach(function (d) { if (d[1] === 'send' && !(m.canShare && m.canShare())) { return; } var x = D.createElement('button'); x.className = 'sm'; x.textContent = d[0]; x.onclick = function () { share(text, link, d[1], x); }; b.appendChild(x); });
+        var o = $('rco'); if (o) { o.onchange = function () { r.setOpen(o.checked); c.removeAttribute('data-k'); }; }
+        var l = $('rcl'); if (l) { l.onclick = function () { r.longMode = true; c.removeAttribute('data-k'); D.body.classList.remove('roomon'); }; }
+      }, 0);
+    } else if (r.state === 'down') {
+      html += '<div class="msg">Could not reach the room server. Use the long invitation codes below, or <button class="sm" id="rcr">try again</button>.</div>';
+      setTimeout(function () { var t = $('rcr'); if (t) { t.onclick = function () { r.state = 'idle'; r.ensureRoom(S.name || 'Host', ver()); c.removeAttribute('data-k'); }; } }, 0);
+    } else {
+      html += '<div class="st warn">Waking the room server... the first time can take up to a minute.</div>';
+    }
+    c.innerHTML = html;
+    var s = $('rcs'); if (s) { s.onclick = function () { r.longMode = false; c.removeAttribute('data-k'); }; }
+  }
+
+  /* ----- guest ----- */
+  function guestTick(r) {
+    var g = S.guest, w = inW(); if (!w) { return; }
+    var fresh = !g || g.status === 'rejected' || (g.status === 'lost' && !g.reply);
+    if (!fresh) {
+      if (g && g.reply && r.pending && !r.pending.sent) { r.sendReply(g.reply); }
+      var jc = $('joincard'); if (jc) { jc.remove(); }
+      var rj = !!(r.pending && g && g.status !== 'connected' && !r.longGuest);
+      D.body.classList.toggle('roomjoin', rj);
+      var m2 = $('rjmsg');
+      if (rj && !m2) { m2 = D.createElement('div'); m2.id = 'rjmsg'; m2.className = 'st warn'; m2.textContent = 'Connecting through the room... this takes a few seconds. If it does not connect, press Cancel and try again.'; var cd = w.querySelector('.card h3'); if (cd) { cd.parentNode.insertBefore(m2, cd.nextSibling); } }
+      if (!rj && m2) { m2.remove(); }
+      return;
+    }
+    D.body.classList.remove('roomjoin'); if (r.pending && Date.now() - (r.pendingAt || 0) > 20000) { r.pending = null; }
+    var m = MJp();
+    if (!roomVal) { roomVal = (r.autoRoom || m.roomJoin || '').toUpperCase(); if (roomVal) { try { parent.MJ.bannerOff && parent.MJ.bannerOff(); } catch (e) {} } }
+    var c = $('joincard');
+    if (!c) {
+      c = D.createElement('div'); c.id = 'joincard'; c.className = 'card';
+      c.innerHTML = '<h3>Room code</h3><div class="row"><input id="rm" class="w" maxlength="4" placeholder="4-letter code" autocapitalize="characters" autocomplete="off" style="flex:1;text-transform:uppercase;font:700 22px Georgia,serif;letter-spacing:.2em;text-align:center">' +
+        '<button class="big" id="rmgo">Join table</button></div><div id="rmmsg" class="sm"></div><div id="rmtab"></div><small>Or paste a long invitation code below.</small>';
+      var f = w.querySelector('.card'); if (f && f.nextSibling) { w.insertBefore(c, f.nextSibling); } else { w.appendChild(c); }
+      var inp = $('rm'); inp.value = roomVal;
+      inp.oninput = function () { roomVal = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); inp.value = roomVal; };
+      $('rmgo').onclick = function () { go(r, roomVal); };
+    }
+    $('rmmsg').innerHTML = esc(msg);
+    if (Date.now() - tAt > 4000 && !busy) { tAt = Date.now(); r.tables().then(function (t) { tables = t; drawTables(r); }); }
+    drawTables(r);
+  }
+  function drawTables(r) {
+    var d = $('rmtab'); if (!d) { return; }
+    var key = JSON.stringify(tables);
+    if (d.getAttribute('data-k') === key) { return; } d.setAttribute('data-k', key);
+    if (tables === null) { d.innerHTML = '<small>Looking for open tables...' + (r.state === 'waking' ? ' (waking the room server, up to a minute)' : '') + '</small>'; return; }
+    if (!tables.length) { d.innerHTML = '<small>No open tables right now. Ask your friend for their room code.</small>'; return; }
+    d.innerHTML = '<h3>Open tables</h3>';
+    tables.forEach(function (t) {
+      var b = D.createElement('button'); b.className = 'sm'; b.style.margin = '3px 6px 3px 0'; b.textContent = t.host + ' (' + t.free + ' seat' + (t.free > 1 ? 's' : '') + ' free)';
+      b.onclick = function () { go(r, t.room); }; d.appendChild(b);
+    });
+  }
+  function go(r, code) {
+    if (busy) { return; }
+    if (!code || code.length !== 4) { msg = 'Type the 4-letter room code.'; $('rmmsg').innerHTML = esc(msg); return; }
+    busy = true; msg = r.state === 'ready' ? 'Joining...' : 'Waking the room server... the first time can take up to a minute.'; $('rmmsg').innerHTML = esc(msg);
+    var nm = ($('nm') && $('nm').value) || S.name || 'Friend';
+    r.take(code, nm, ver()).then(function (j) {
+      busy = false;
+      if (j.slot) { msg = ''; try { net('gjoin', nm, j.offer); } catch (e) {} return; }
+      msg = j.error === 'noroom' ? 'No table has that code. Check it with your friend.' :
+        j.error === 'full' ? 'That table is full (or its invitations are used up). Ask the host to try again.' :
+        j.error === 'version' ? 'That table is running a different version of the game. Refresh this page to get the latest, and ask your friend to do the same.' :
+        'Could not reach the room server. Try again, or use a long invitation code.';
+      var m = $('rmmsg'); if (m) { m.innerHTML = esc(msg); }
+    });
+  }
+
+  /* ----- start screen: a Friends button ----- */
+  function chooseTick(r) {
+    var w = inW(); if (!w || $('frbtn')) { return; }
+    var big = w.querySelectorAll('button.big'); if (!big.length) { return; }
+    var row = big[0].parentNode, b = D.createElement('button'); b.id = 'frbtn'; b.className = 'big'; b.style.background = '#46d36b'; b.style.borderColor = '#8af0a5'; b.textContent = 'Friends';
+    b.onclick = function () { MJp().friends.open(); }; row.appendChild(b);
+  }
+
+  setInterval(function () {
+    var r = R(); if (!r) { return; }
+    try {
+      if (!window.S) { return; }
+      if (S.lobby === 'host') { hostTick(r); }
+      else if (S.lobby === 'join' || S.lobby === 'lost') { guestTick(r); }
+      else if ($('w')) { chooseTick(r); }
+      if (S.lobby === 'host' || (S.online && S.online.role === 'host')) { r.alive(); }
+    } catch (e) {}
+  }, 600);
 })();
 '''

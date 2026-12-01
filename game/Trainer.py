@@ -2989,7 +2989,7 @@ def welcome_html(start=False, extra=""):
     btns = ('<div class="wbtns"><button class="main" onclick="' + js("back") + '">Back to the game</button>'
             "<button onclick=\"openGuide('learn')\">Training guide</button>"
             "<button onclick=\"openGuide('use')\">Guide (how to use the app)</button></div>")
-    return (WELCOME_CSS + '<div class="wel"><h1>Mah Jong Trainer</h1>'
+    return (WELCOME_CSS + '<div class="wel"><h1>Mah Jong</h1>'
             '<p class="wtag">An offline British Mah Jong game with a built-in coach, and a practice room for learning the hands.</p>'
             + cards + btns + '</div>')
 
@@ -3751,7 +3751,7 @@ html,body{height:100%;overflow:hidden;background:#1e2b22;font-family:Georgia,"Ti
 <body>
 <div id="stage">
   <div id="row"></div>
-  <h1 id="title"><span class="t1">MAH JONG</span><span class="t2">TRAINER</span></h1>
+  <h1 id="title"><span class="t1">MAH JONG</span><span class="t2"></span></h1>
   <p id="go"></p>
   <p id="credit" aria-label="by Chris"></p>
   <button id="skip" type="button">Skip</button>
