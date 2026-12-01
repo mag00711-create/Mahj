@@ -1015,7 +1015,7 @@ function chatSend(){var x=$('chatx'),t=x.value.trim();if(t&&window.py_net){py_ne
 function chatQ(t){if(window.py_net){py_net('chat',t);}}
 function chatLeave(){if(window.py_net){py_net('leave');}}
 function renderChat(){var c=$('chat');if(!S||!S.online){c.classList.remove('on','open');CHATOPEN=false;return;}
- c.classList.add('on');var L=S.chat||[],box=$('chatl'),h='',i;
+ c.classList.add('on');var L=(S.chat||[]).filter(function(m){return !m.to||m.to===S.me||m.n===S.me;}),box=$('chatl'),h='',i;
  for(i=0;i<L.length;i++){var m=L[i];h+=m.k==='s'?'<div class="s">'+esc(m.x)+'</div>':'<div><b>'+esc(m.n)+':</b> '+esc(m.x)+'</div>';}
  if(box.getAttribute('data-n')!==String(L.length)){box.innerHTML=h;box.setAttribute('data-n',String(L.length));box.scrollTop=box.scrollHeight;}
  if(!$('chatq').innerHTML){$('chatq').innerHTML=QUICK.map(function(q,k){return '<button onclick="chatQ(QUICK['+k+'])">'+esc(q)+'</button>';}).join('');}

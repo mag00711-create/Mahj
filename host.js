@@ -137,6 +137,24 @@
     attach: function (t) { transport = t; t.onmessage = onmsg; },
     veilShow: veilShow,
   };
+  /* phone Back button: first press closes whatever is open, then asks, a second press within 2 s leaves */
+  (function () {
+    const coarse = () => window.matchMedia && matchMedia("(pointer:coarse)").matches && window.innerWidth <= 700;
+    let last = 0;
+    try { history.pushState({ mj: 1 }, ""); } catch (e) {}
+    window.addEventListener("popstate", () => {
+      if (!coarse()) return;
+      const re = () => { try { history.pushState({ mj: 1 }, ""); } catch (e) {} };
+      const pn = document.getElementById("mjpanel");
+      if (pn) { pn.remove(); re(); return; }
+      let closed = false;
+      try { closed = !!frame.contentWindow.MJPhone.back(); } catch (e) {}
+      if (closed) { re(); return; }
+      if (Date.now() - last < 2000) { try { history.back(); } catch (e) {} return; }
+      last = Date.now(); re();
+      if (window.MJ && MJ.say) { MJ.say("Press Back again to leave"); setTimeout(() => MJ.bannerOff && MJ.bannerOff(), 2000); }
+    });
+  })();
   document.getElementById("again").onclick = () => location.reload();
   fit();
 })();

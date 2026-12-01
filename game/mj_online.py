@@ -330,7 +330,7 @@ class Hub:
                             self.add_chat("", f"{s.name} has joined.", "s")
                         changed = True
                     elif t == "chat":
-                        self.add_chat(s.name, str(m.get("x", ""))[:200])
+                        self.add_chat(s.name, str(m.get("x", ""))[:200], "c", str(m.get("to", ""))[:40])
                     elif t == "set":
                         na, nl = bool(m.get("aids")), bool(m.get("auto"))
                         if s.state in ("seated", "linked"):
@@ -372,12 +372,12 @@ class Hub:
                 self.send_meta()
 
     # ---- chat
-    def add_chat(self, who, text, kind="c"):
-        line = {"n": who, "x": text, "k": kind}
+    def add_chat(self, who, text, kind="c", to=""):
+        line = {"n": who, "x": text, "k": kind, "to": to}
         self.chat.append(line)
         self.chat = self.chat[-60:]
         for s in self.slots:
-            if s.link.up() and s.state in ("linked", "seated"):
+            if s.link.up() and s.state in ("linked", "seated") and (not to or s.name == to or s.name == who):
                 s.link.send({"t": "chat", **line})
         try:
             self.app.emit()
@@ -826,7 +826,7 @@ class Guest:
                     self.status, self.msg = "rejected", m.get("why", "The host would not let you in.")
                     self.push()
                 elif t == "chat":
-                    self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"))
+                    self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"), m.get("to", ""))
                 elif t == "bye":
                     self.lose("The host ended the game.")
                     return
@@ -909,9 +909,9 @@ class Guest:
         if self.link and self.link.up():
             self.link.send({"t": "ans", "id": i, "a": a})
 
-    def send_chat(self, text):
+    def send_chat(self, text, to=""):
         if self.link and self.link.up():
-            self.link.send({"t": "chat", "x": str(text)[:200]})
+            self.link.send({"t": "chat", "x": str(text)[:200], "to": to})
 
     def send_set(self):
         if self.link and self.link.up():

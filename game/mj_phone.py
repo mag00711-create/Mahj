@@ -153,6 +153,117 @@ body.phone #rack.zone{row-gap:13px !important}
 body.roomon .pl[style*="display:block"]{display:none !important}
 body.roomon button[onclick="net('invite')"]{display:none !important}
 body.roomjoin #w .msg,body.roomjoin #w textarea#rep,body.roomjoin #w #repb{display:none !important}
+
+/* =================== build 9: the new phone table =================== */
+body.phone #phbar{display:none !important}
+body.phone #felt{display:grid !important;grid-template-columns:78px minmax(0,1fr) 104px;grid-template-areas:"me me me" "opps wall mj" "rack rack rack" "tray tray tray";gap:6px;padding:4px 6px 0 !important;align-content:start;flex:none}
+body.phone #players,body.phone #me,body.phone #rackrow{display:contents !important}
+/* you, with the fishing and best-hand boxes beside you */
+body.phone #mebox{grid-area:me;display:grid !important;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;text-align:left !important;padding:6px 8px !important;border:1px solid #2f4a3a !important;border-radius:12px !important;background:#0a2c1e66 !important}
+body.phone #mebox .mtop{grid-column:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+body.phone #meslot{grid-column:2;display:flex !important;flex-direction:row;gap:6px;min-width:0;align-items:stretch;min-height:64px}
+body.phone #meslot:not(:has(*))::before{content:"Hints are off.\A Menu, then Hints, shows your best hand and the tiles to fish for.";white-space:pre-wrap;font:11px/1.35 system-ui,sans-serif;color:#9fb8a6}
+body.phone #meslot #best{flex:1 1 0;min-width:0;background:#150f20;border:1px solid #4a3a62;border-radius:9px;padding:4px 6px;overflow:hidden}
+body.phone #meslot #best small{display:block;font-size:9px;letter-spacing:.05em;color:#c9b8e8}
+body.phone #meslot #best .bb{font-size:12px;font-weight:700;color:#ffd54a;line-height:1.2}
+body.phone #meslot #fish{flex:1.2 1 0;min-width:0;background:#06060a;border:1px solid #3a3a46;border-radius:9px;padding:4px 5px;overflow:hidden}
+body.phone #meslot #fish small{display:block;font-size:9px;letter-spacing:.05em;color:#9ec1ff}
+body.phone #meslot #fish .t{--h:26px !important}
+body.phone #fhbox{display:none !important}
+/* the three others stack down the left of the board */
+body.phone #opps{grid-area:opps;display:flex !important;flex-direction:column;justify-content:space-between;gap:4px;align-self:stretch;padding:5px 0;border:1px solid #2f4a3a;border-radius:12px;background:#0a2c1e66}
+body.phone .opp{position:relative}
+body.phone .opp .obot{width:100%;align-items:center}
+body.phone .opp .wd{display:block;margin:0 auto !important;text-align:center !important}
+body.phone #wallbox{grid-area:wall;height:auto !important;min-height:208px}
+/* the red emergency button */
+body.phone #mext{grid-area:mj;height:auto !important;flex-direction:column !important;align-items:center;justify-content:center;gap:8px;background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+body.phone #mext #mjblock{background:none !important;border:0 !important;box-shadow:none !important;display:flex;flex-direction:column;align-items:center;gap:8px;height:auto !important;padding:0 !important;width:100%}
+body.phone #mext #turnmsg{font-size:10px !important;line-height:1.25 !important;text-align:center;writing-mode:horizontal-tb !important;padding:0 2px;margin:0 !important}
+body.phone #mext #mjslot{width:94px;height:94px;margin:0}
+body.phone #mext #tbmj{writing-mode:horizontal-tb !important;text-orientation:mixed !important;letter-spacing:.02em}
+/* padlock instead of the word Locked: always at the left edge, never under tiles */
+body.phone #tray.zone{padding-left:30px !important}
+body.phone #tray .zl{position:absolute !important;left:6px;top:50%;transform:translateY(-50%) !important;font-size:0 !important;width:20px;height:20px;display:block !important;writing-mode:horizontal-tb !important}
+body.phone #tray .zl::before{content:"\1F512";font-size:16px;line-height:20px;filter:grayscale(.2)}
+body.phone #tray:has(.mset,.rt) .zl{display:block !important}
+/* hands: name, play button, page, and the picture. nothing else */
+body.phone .hand .aidx,body.phone .hand .desc2,body.phone .hand .row,body.phone .hand .cap,body.phone .hand .fin .fgl{display:none !important}
+body.phone .hand .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px}
+body.phone .hand .flow{margin-top:4px}
+body.phone .hand.showinfo .desc2,body.phone .hand.showinfo .aidx{display:inline !important}
+body.phone .hand .infob{width:26px;height:26px;border-radius:50%;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:700 14px/1 Georgia,serif;padding:0}
+/* the book list is now a row you swipe, same as the hints list */
+body.phone #catalog{display:flex !important;flex-direction:row !important;overflow-x:auto !important;overflow-y:hidden !important;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 !important}
+body.phone #catalog::-webkit-scrollbar{display:none}
+body.phone #catalog .hand.cat{flex:0 0 100% !important;scroll-snap-align:center;overflow-y:auto;box-sizing:border-box;margin:0 !important}
+body.phone #catalog h2.grp,body.phone #catalog .catjump,body.phone #adv h2.grp,body.phone #catalog .catspace{display:none !important}
+/* family tabs + arrows */
+#phtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 8px 2px;flex:none}
+#phtabs::-webkit-scrollbar{display:none}
+#phtabs button{flex:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 13px system-ui,sans-serif;white-space:nowrap}
+#phtabs button.on{background:#e8c66a;color:#241a05;border-color:#e8c66a}
+body.phone #phpos{display:flex;align-items:center;justify-content:space-between;padding:2px 8px}
+#phpos button{width:44px;height:30px;border-radius:9px;border:1px solid #4d6a57;background:#0a2c1e;color:#f4ecd0;font-size:16px}
+/* menu, friends and group chat: small round buttons low on the screen */
+body.phone #phmenu{position:fixed !important;right:10px;bottom:10px;z-index:260;width:46px;height:46px;border-radius:50% !important;background:#0a2c1e !important;border:2px solid #4d6a57 !important;font-size:22px !important;box-shadow:0 3px 10px #0008}
+body.phone #phfr{position:fixed;right:64px;bottom:10px;z-index:260;height:46px;padding:0 12px;border-radius:23px;background:#0a2c1e;border:2px solid #4d6a57;color:#f4ecd0;font:600 14px system-ui,sans-serif;box-shadow:0 3px 10px #0008}
+body.phone #phfr b{color:#46d36b}
+body.phone #phgc{display:none;margin:2px auto 0;width:46px;height:46px;border-radius:50%;border:2px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 9px system-ui;padding:0;flex:none;position:relative}
+body.phone.online #phgc{display:block}
+body.phone #phgc .ic{font-size:18px;display:block;line-height:1}
+/* who is who */
+body.phone .opp .fc{box-shadow:0 0 0 3px #3a4a40}
+body.phone .opp.hum .fc{box-shadow:0 0 0 3px #46d36b}
+body.phone .opp.cpu .fc{box-shadow:0 0 0 2px #8a8a8a;outline:2px dashed #8a8a8a;outline-offset:2px}
+body.phone .opp.gone .fc{filter:grayscale(1) opacity(.55);box-shadow:0 0 0 3px #c0392b}
+body.phone .opp.fon .fc{box-shadow:0 0 0 3px #46d36b,0 0 10px #46d36b}
+body.phone .opp .badge{position:absolute;right:6px;top:30px;width:18px;height:18px;border-radius:50%;background:#222;border:1px solid #888;font-size:11px;line-height:16px;text-align:center}
+body.phone .opp.fl .fc{animation:phfl .7s infinite alternate}
+@keyframes phfl{from{box-shadow:0 0 0 3px #ffd54a}to{box-shadow:0 0 0 6px #ffd54a,0 0 16px #ffd54a}}
+body.phone .opp .cn,body.phone #phgc .cn{position:absolute;right:2px;top:-2px;min-width:18px;height:18px;border-radius:9px;background:#e74c3c;color:#fff;font:700 11px/18px system-ui;text-align:center;padding:0 4px}
+body.phone #meav.thinking{animation:phth 1.1s infinite alternate}
+@keyframes phth{from{opacity:1}to{opacity:.55}}
+/* chat sheet */
+#phcp{position:fixed;left:8px;right:8px;bottom:8px;max-height:60vh;z-index:350;background:#2a1d3a;border:2px solid #e8c66a;border-radius:14px;display:none;flex-direction:column;overflow:hidden;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif}
+#phcp.on{display:flex}
+#phcp .hd{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#3a2a52;font-weight:700}
+#phcp .hd span{flex:1}#phcp .hd button{height:30px;border-radius:8px;border:1px solid #6b5a8a;background:#2a1d3a;color:#f4ecd0;padding:0 10px}
+#phcp .ml{flex:1;overflow-y:auto;padding:8px 10px;min-height:90px;max-height:34vh}
+#phcp .ml div{margin:3px 0}#phcp .ml .s{color:#b9a8d8;font-style:italic;font-size:12px}
+#phcp .qk{display:flex;gap:6px;overflow-x:auto;padding:0 10px 6px;scrollbar-width:none}
+#phcp .qk button{flex:none;height:28px;border-radius:14px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;padding:0 10px;font-size:12px}
+#phcp .in{display:flex;gap:6px;padding:6px 10px 10px}
+#phcp .in input{flex:1;min-width:0;height:40px;border-radius:9px;border:1px solid #6b5a8a;background:#160f20;color:#f4ecd0;padding:0 10px;font-size:16px}
+#phcp .in button{height:40px;border-radius:9px;border:0;background:#e8c66a;color:#241a05;font-weight:700;padding:0 16px}
+#slowb{display:none !important}
+
+/* ---- the MAH JONG button: a red factory-style emergency button (laptop and phone) ---- */
+#mext #tbmj{background:radial-gradient(circle at 35% 26%,#ff9484 0,#e5301f 36%,#a60f08 100%) !important;color:#fff !important;border:5px solid #d5d8dc !important;border-radius:22px !important;height:52px !important;font-weight:900 !important;letter-spacing:.08em !important;text-shadow:0 1px 2px #0009;box-shadow:0 5px 0 #7d0a05,0 8px 14px #000a,inset 0 -6px 10px #0006 !important;transition:transform .06s,box-shadow .06s}
+#mext #tbmj:hover{background:radial-gradient(circle at 35% 26%,#ffb0a3 0,#f23a28 36%,#b8120a 100%) !important}
+#mext #tbmj:active{transform:translateY(4px);box-shadow:0 1px 0 #7d0a05,0 3px 6px #000a,inset 0 -4px 8px #0006 !important}
+#mext #mjslot{min-height:64px}
+body.phone #mext #tbmj{width:94px !important;height:94px !important;border-radius:50% !important;font-size:15px !important;line-height:1.1;white-space:normal;padding:0 !important}
+/* short phones (about 640 px high): everything a little smaller so the hands still show */
+@media (max-height:720px){
+body.phone #felt{gap:4px;padding-top:2px !important}
+body.phone #mebox{padding:3px 8px !important}
+body.phone #meslot{min-height:50px}
+body.phone .opp .fc,body.phone #meav{width:34px !important;height:34px !important}
+body.phone .opp .onm{font-size:12px}
+body.phone .opp .wd{font-size:9px;padding:0 4px}
+body.phone #opps{padding:3px 0;gap:2px}
+body.phone #wallbox{min-height:150px}
+body.phone #mext #mjslot{width:78px;height:78px}
+body.phone #mext #tbmj{width:78px !important;height:78px !important;font-size:13px !important}
+body.phone #phgc{width:38px;height:38px}
+}
+body.phone .opp .otag,body.phone .opp .obd,body.phone #mebox .obd{display:none !important}
+/* laptop: the red button sits on a plain panel, never clipped or pushed out */
+#mext #mjblock{background:none !important;border:0 !important;box-shadow:none !important;overflow:visible;min-height:84px;justify-content:center}
+#mext #mjblock #turnmsg{color:#cfe8d6 !important;opacity:1 !important;font-size:11px}
+#mext{overflow:visible;min-width:140px !important}
+#mext #tbmj{min-height:52px;flex:none}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -186,7 +297,6 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     try {
       if (!window.S || !S.opts || localStorage.getItem('mjphone.init')) { return; }
       localStorage.setItem('mjphone.init', '1');
-      if (!S.opts.light) { window.setOpt('light', 1); window.LIGHT = true; D.body.classList.add('lite'); }
       if (S.opts.hint && window.aidsToggle) { window.aidsToggle(); }
     } catch (e) {}
   }
@@ -218,6 +328,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     bar.innerHTML = '<button id="phmenu" aria-label="Menu">☰</button><div class="phgap" id="phgap"></div><div id="phchat"></div>';
     D.body.insertBefore(bar, D.body.firstChild);
     var back = D.createElement('div'); back.id = 'phback'; D.body.appendChild(back);
+    D.body.appendChild($('phmenu'));
     $('phmenu').onclick = function () { D.body.classList.toggle('pmenu'); };
     back.onclick = function () { D.body.classList.remove('pmenu'); };
     var lt = $('ltools'); if (lt) { $('phgap').appendChild(lt); }
@@ -250,21 +361,8 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
 
   /* ---------- which hand card is showing ---------- */
   var cur = '';
-  function cardInfo() {
-    var hl = D.querySelector('#adv .handlist');
-    if (!hl || !hl.offsetHeight) { return null; }
-    var cards = hl.querySelectorAll('.hand'); if (!cards.length) { return null; }
-    var w = hl.clientWidth + 10, i = Math.max(0, Math.min(cards.length - 1, Math.round(hl.scrollLeft / w)));
-    return { hl: hl, cards: cards, i: i };
-  }
+  var cardInfo;
   function nameOf(card) { var b = card && card.querySelector('.pickbtn'); return b ? b.getAttribute('data-n') : ''; }
-  function updatePos() {
-    var p = $('phpos'), c = cardInfo(); if (!p) { return; }
-    if (!c) { p.textContent = ''; return; }
-    p.textContent = '◀  Hand ' + (c.i + 1) + ' of ' + c.cards.length + '  ▶   swipe to see more';
-    cur = nameOf(c.cards[c.i]);
-  }
-  D.addEventListener('scroll', function (e) { if (on && e.target && e.target.classList && e.target.classList.contains('handlist')) { updatePos(); } }, true);
   var advBusy = false;
   function keepCard() {                              // the list is rebuilt after every turn: stay on the same hand
     if (!on || advBusy) { return; }
@@ -423,13 +521,209 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var p = game && window.innerWidth <= MAXW;
     if (p && !on) { on = true; build(); D.body.classList.add('phone'); }
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
-    if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); }
+    if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); extras(); }
+    liteWatch();
   }
   window.addEventListener('resize', check);
   window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
   setInterval(check, 500);
-  if (D.readyState === 'loading') { D.addEventListener('DOMContentLoaded', check); } else { check(); }
-  window.MJPhone = { check: check };
+  if (D.readyState === 'loading') { D.addEventListener('DOMContentLoaded', check); } else { setTimeout(check, 0); }
+  /* =================== build 9 =================== */
+  /* ---------- hands: one at a time, family tabs, arrows, keyboard ---------- */
+  function listEl() {
+    var a = D.querySelector('#adv .handlist'); if (a && a.offsetHeight && a.querySelector('.hand')) { return a; }
+    var c = $('catalog'); if (c && c.offsetHeight && c.querySelector('.hand')) { return c; }
+    return null;
+  }
+  cardInfo = function () {
+    var hl = listEl(); if (!hl) { return null; }
+    var cards = hl.querySelectorAll('.hand'); if (!cards.length) { return null; }
+    var st = cards.length > 1 ? (cards[1].offsetLeft - cards[0].offsetLeft) : hl.clientWidth;
+    if (!(st > 20)) { st = hl.clientWidth + 10; }
+    var i = Math.max(0, Math.min(cards.length - 1, Math.round(hl.scrollLeft / st)));
+    return { hl: hl, cards: cards, i: i, st: st, cat: hl.id === 'catalog' };
+  };
+  function goTo(i) {
+    var c = cardInfo(); if (!c) { return; }
+    i = Math.max(0, Math.min(c.cards.length - 1, i));
+    try { c.hl.scrollTo({ left: i * c.st, behavior: 'smooth' }); } catch (e) { c.hl.scrollLeft = i * c.st; }
+    setTimeout(updatePos, 350);
+  }
+  function stepBy(d) { var c = cardInfo(); if (c) { goTo(c.i + d); return true; } return false; }
+  function families(c) {
+    var out = [], n = 0, els = $('catalog').querySelectorAll('h2.grp, .hand');
+    for (var k = 0; k < els.length; k++) {
+      if (els[k].tagName === 'H2') { out.push({ name: (els[k].textContent || '').replace(/\s+/g, ' ').trim(), at: n }); } else { n++; }
+    }
+    return out.filter(function (f, k) { return f.name && (k === out.length - 1 || out[k + 1].at > f.at); });
+  }
+  function shortName(s) { return s.replace(/\s*[\u00B7(].*$/, '').replace(/^\d+\s*[-.:]?\s*/, '').slice(0, 22); }
+  function ensurePos() {
+    var p = $('phpos'); if (!p) { return null; }
+    if (!$('phprev')) {
+      p.innerHTML = '<button id="phprev" aria-label="Previous hand">◀</button><span id="phptxt"></span><button id="phnext" aria-label="Next hand">▶</button>';
+      $('phprev').onclick = function () { stepBy(-1); }; $('phnext').onclick = function () { stepBy(1); };
+    }
+    return p;
+  }
+  var tabSig = '';
+  function updatePos() {
+    var p = ensurePos(), c = cardInfo(); if (!p) { return; }
+    var tb = $('phtabs'); if (!tb) { tb = D.createElement('div'); tb.id = 'phtabs'; }
+    if (!c) { $('phptxt').textContent = ''; if (tb.parentNode) { tb.remove(); } return; }
+    var tgt = c.cat ? $('catalog') : $('adv');
+    if (c.cat) { if (tb.nextSibling !== p) { tgt.parentNode.insertBefore(tb, tgt); } if (p.nextSibling !== tgt) { tgt.parentNode.insertBefore(p, tgt); } }
+    else { if (tb.parentNode) { tb.remove(); } if (p.nextSibling !== tgt) { tgt.parentNode.insertBefore(p, tgt); } }
+    $('phptxt').textContent = 'Hand ' + (c.i + 1) + ' of ' + c.cards.length + (c.cat ? '' : ', best first');
+    cur = nameOf(c.cards[c.i]);
+    if (c.cat) {
+      var fam = families(c), sig = fam.map(function (f) { return f.name + f.at; }).join('|');
+      if (sig !== tabSig) {
+        tabSig = sig; tb.innerHTML = '';
+        fam.forEach(function (f) { var b = D.createElement('button'); b.textContent = shortName(f.name); b.setAttribute('data-at', f.at); b.onclick = function () { goTo(f.at); }; tb.appendChild(b); });
+      }
+      var act = null, bs = tb.children;
+      for (var k = 0; k < bs.length; k++) { var on1 = +bs[k].getAttribute('data-at') <= c.i; if (on1) { act = bs[k]; } bs[k].classList.remove('on'); }
+      if (act) { act.classList.add('on'); try { var l = act.offsetLeft - tb.clientWidth / 2 + act.offsetWidth / 2; tb.scrollLeft = l; } catch (e) {} }
+    }
+  }
+  D.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    var t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (on && stepBy(e.key === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); } }
+  });
+  D.addEventListener('scroll', function (e) { var t = e.target; if (on && t && (t.id === 'catalog' || (t.classList && t.classList.contains('handlist')))) { updatePos(); } }, true);
+
+  /* ---------- who is who, avatars that flash, chat on the avatars ---------- */
+  var GC = null, rd = {}, cpTarget = '', cpOpen = false, base = false;
+  function ME() { return (window.S && S.me) || ''; }
+  function FR() { try { return parent.MJ && parent.MJ.friends; } catch (e) { return null; } }
+  function friendsOn() {
+    var o = {}, n = 0;
+    try { ((FR() && FR().status && FR().status.friends) || []).forEach(function (x) { if (x.online) { n++; o[(x.name || '').toLowerCase()] = 1; } }); } catch (e) {}
+    return { map: o, n: n };
+  }
+  function keyOf(m) { return m.to ? (m.n === ME() ? m.to : m.n) : ''; }
+  function counts() {
+    var L = (window.S && S.chat) || [], c = {}, me = ME();
+    L.forEach(function (m) { if (m.k === 's' || m.n === me || (m.to && m.to !== me)) { return; } var k = keyOf(m); c[k] = (c[k] || 0) + 1; });
+    return c;
+  }
+  function unread() {
+    var c = counts(), u = {}; if (!base) { rd[''] = c[''] || 0; base = true; }
+    for (var k in c) {
+      if (rd[k] === undefined) { rd[k] = 0; } if (c[k] < rd[k]) { rd[k] = c[k]; }
+      if (cpOpen && cpTarget === k) { rd[k] = c[k]; } else if (c[k] > rd[k]) { u[k] = c[k] - rd[k]; }
+    }
+    return u;
+  }
+  function seatOf(name) { for (var p = 1; p < 4; p++) { if (S.names[p] === name) { return p; } } return -1; }
+  function decorate() {
+    if (!window.S || !S.names) { return; }
+    var onl = !!S.online, ops = D.querySelectorAll('#opps .opp'), u = unread(), fo = friendsOn();
+    D.body.classList.toggle('online', onl);
+    for (var i = 0; i < ops.length; i++) {
+      var p = i + 1, e = ops[i], d = onl && S.seatinfo && S.seatinfo[p], nm = S.names[p] || '';
+      var hum = !!(d && !d.tag), cpu = !!(d && d.tag === 'computer'), gone = !!(d && d.tag === 'gone');
+      e.classList.toggle('hum', hum); e.classList.toggle('cpu', cpu); e.classList.toggle('gone', gone);
+      e.classList.toggle('fon', hum && !!fo.map[nm.toLowerCase()]);
+      var fc = e.querySelector('.fc'), bd = e.querySelector('.badge');
+      var ic = cpu ? '🖥' : (gone ? '⚠' : '');
+      if (ic) { if (!bd && fc) { bd = D.createElement('span'); bd.className = 'badge'; e.appendChild(bd); } if (bd) { bd.textContent = ic; } } else if (bd) { bd.remove(); }
+      var n = hum ? (u[nm] || 0) : 0, cn = e.querySelector('.cn');
+      e.classList.toggle('fl', n > 0);
+      if (n) { if (!cn) { cn = D.createElement('span'); cn.className = 'cn'; e.appendChild(cn); } cn.textContent = n; } else if (cn) { cn.remove(); }
+    }
+    var gc = GC, op = $('opps');
+    if (gc && op && gc.parentNode !== op) { op.appendChild(gc); }
+    if (gc) { var g = u[''] || 0, gn = gc.querySelector('.cn'); gc.classList.toggle('fl', g > 0); if (g) { if (!gn) { gn = D.createElement('span'); gn.className = 'cn'; gc.appendChild(gn); } gn.textContent = g; } else if (gn) { gn.remove(); } }
+    var fr = $('phfr'); if (fr) { fr.innerHTML = '👥 <b>' + fo.n + '</b>'; }
+    var av = $('meav'); if (av) { av.classList.toggle('thinking', D.body.classList.contains('thinking')); }
+    if (cpOpen) { renderPanel(); }
+    // the little i on each hand
+    var hs = D.querySelectorAll('.hand:not([data-ib])');
+    for (var h = 0; h < hs.length; h++) {
+      hs[h].setAttribute('data-ib', '1'); var hd = hs[h].querySelector('.head'); if (!hd) { continue; }
+      var b = D.createElement('button'); b.className = 'infob'; b.textContent = 'i'; b.setAttribute('aria-label', 'About this hand');
+      (function (card, bt) { bt.onclick = function (ev) { ev.stopPropagation(); card.classList.toggle('showinfo'); }; })(hs[h], b);
+      hd.appendChild(b);
+    }
+  }
+  function renderPanel() {
+    var p = $('phcp'); if (!p) { return; }
+    var me = ME(), L = (S.chat || []).filter(function (m) { return cpTarget ? (m.to && (m.n === me ? m.to : m.n) === cpTarget && (m.n === me || m.n === cpTarget)) : !m.to; });
+    var sig = cpTarget + '|' + L.length + '|' + (L.length ? L[L.length - 1].x : ''); var ml = $('phcl');
+    $('phct').textContent = cpTarget ? 'Private chat with ' + cpTarget : 'Table chat (everyone)';
+    $('phcd').style.display = cpTarget && seatOf(cpTarget) > 0 ? '' : 'none';
+    $('phcg').style.display = cpTarget ? '' : 'none';
+    if (ml.getAttribute('data-s') !== sig) {
+      ml.setAttribute('data-s', sig); ml.innerHTML = '';
+      L.forEach(function (m) { var d = D.createElement('div'); if (m.k === 's') { d.className = 's'; d.textContent = m.x; } else { var b = D.createElement('b'); b.textContent = m.n + ': '; d.appendChild(b); d.appendChild(D.createTextNode(m.x)); } ml.appendChild(d); });
+      ml.scrollTop = ml.scrollHeight;
+    }
+  }
+  function openChat(k) {
+    var p = $('phcp');
+    if (!p) {
+      p = D.createElement('div'); p.id = 'phcp';
+      p.innerHTML = '<div class="hd"><span id="phct"></span><button id="phcg">Everyone</button><button id="phcd">Discards</button><button id="phcx">Close</button></div><div class="ml" id="phcl"></div><div class="qk" id="phcq"></div><div class="in"><input id="phci" maxlength="200" placeholder="Type a message" enterkeyhint="send"><button id="phcs">Send</button></div>';
+      D.body.appendChild(p);
+      $('phcx').onclick = closeChat; $('phcg').onclick = function () { openChat(''); };
+      $('phcd').onclick = function () { var q = seatOf(cpTarget); closeChat(); if (q > 0 && window.toggleOpen) { window.toggleOpen(q); } };
+      var send = function () { var x = $('phci'), t = x.value.trim(); if (t && window.py_net) { window.py_net('chat', t, cpTarget); } x.value = ''; };
+      $('phcs').onclick = send; $('phci').onkeydown = function (e) { if (e.key === 'Enter') { send(); } };
+      var q = window.QUICK || ['Hello!', 'Good luck', 'Well played', 'One moment'];
+      q.forEach(function (t) { var b = D.createElement('button'); b.textContent = t; b.onclick = function () { if (window.py_net) { window.py_net('chat', t, cpTarget); } }; $('phcq').appendChild(b); });
+    }
+    cpTarget = k || ''; cpOpen = true; p.classList.add('on'); $('phcl').removeAttribute('data-s'); renderPanel(); decorate();
+  }
+  function closeChat() { cpOpen = false; var p = $('phcp'); if (p) { p.classList.remove('on'); } decorate(); }
+  D.addEventListener('click', function (e) {
+    if (!on || !e.target.closest) { return; }
+    var o = e.target.closest('.opp.hum');
+    if (o && !e.target.closest('.dlp')) {
+      var all = D.querySelectorAll('#opps .opp'), i = Array.prototype.indexOf.call(all, o), nm = S.names[i + 1];
+      e.stopPropagation(); e.preventDefault(); if (cpOpen && cpTarget === nm) { closeChat(); } else { openChat(nm); }
+    }
+  }, true);
+  function extras() {
+    if (!$('phmenu')) { return; }
+    if (!$('phfr')) {
+      var f = D.createElement('button'); f.id = 'phfr'; f.setAttribute('aria-label', 'Friends');
+      f.onclick = function () { try { parent.MJ.friends.open(); } catch (e) {} }; D.body.appendChild(f);
+    }
+    if (!GC) {
+      var g = GC = D.createElement('button'); g.id = 'phgc'; g.setAttribute('aria-label', 'Table chat');
+      g.innerHTML = '<span class="ic">💬</span>All'; g.onclick = function () { if (cpOpen && cpTarget === '') { closeChat(); } else { openChat(''); } };
+    }
+    decorate();
+  }
+  var decT = 0;
+  new MutationObserver(function () { if (on && !decT) { decT = setTimeout(function () { decT = 0; decorate(); }, 60); } }).observe(D.documentElement, { childList: true, subtree: true });
+
+  /* ---------- the Back button: first press closes what is open, then asks, then leaves ---------- */
+  function closeOpen() {
+    if (cpOpen) { closeChat(); return true; }
+    if (D.body.classList.contains('pmenu')) { D.body.classList.remove('pmenu'); return true; }
+    var sh = $('phsheet'); if (sh && sh.classList.contains('on')) { closeSheet(); return true; }
+    return false;
+  }
+
+  /* ---------- Light mode looks after itself: on after about 30 s of slowness, off only after a few calm minutes ---------- */
+  var slowSince = 0, calm = 0, autoLite = false, lastTick = Date.now(), lagAvg = 0;
+  function liteWatch() {
+    if (!window.S || !S.opts) { return; }
+    var now = Date.now(), lag = Math.max(0, now - lastTick - 500); lastTick = now;
+    lagAvg = lagAvg * 0.97 + Math.min(lag, 2000) * 0.03;
+    if (!S.opts.light) {
+      calm = 0;
+      if (S.slow) { slowSince = slowSince || now; if (now - slowSince > 30000) { slowSince = 0; autoLite = true; try { window.setLite(); } catch (e) {} } } else { slowSince = 0; }
+    } else if (autoLite) {
+      if (lagAvg < 40 && !document.hidden) { calm += 500; } else { calm = 0; }
+      if (calm > 240000) { calm = 0; autoLite = false; try { window.setLite(); } catch (e) {} }
+    }
+  }
+  window.MJPhone = { check: check, back: closeOpen };
 })();
 
 /* Invite sharing on the online lobby: share-sheet / WhatsApp / email / link buttons, and filling the code from an invite link. */

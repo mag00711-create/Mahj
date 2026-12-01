@@ -224,7 +224,7 @@ class App:
         self.TU = TU_
         E.init(T)
         E.load_table()
-        self.set = {"skill": "Average", "pace": 2, "autosort": 1, "hint": 1, "autolock": 0, "anim": 1, "oneclick": 1, "light": 0, "undo": 0, "goulash": 1, "gchow": 1}
+        self.set = {"skill": "Average", "pace": 3, "autosort": 1, "hint": 1, "autolock": 0, "anim": 1, "oneclick": 1, "light": 0, "undo": 0, "goulash": 1, "gchow": 1}
         try:
             d = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
             if d.get("skill") in E.SKILLS:
@@ -1403,8 +1403,8 @@ class App:
             return self.gchat[-40:]
         return self.hub.chat[-40:] if self.hub.active() else []
 
-    def add_chat(self, who, text, kind="c"):
-        self.gchat.append({"n": who, "x": text, "k": kind})
+    def add_chat(self, who, text, kind="c", to=""):
+        self.gchat.append({"n": who, "x": text, "k": kind, "to": to})
         self.gchat = self.gchat[-60:]
         self.emit()
 
@@ -1541,9 +1541,9 @@ class App:
                 t = str(a).strip()[:200]
                 if t:
                     if self.role == "guest" and self.guest:
-                        self.guest.send_chat(t)
+                        self.guest.send_chat(t, str(b or ""))
                     elif h.active():
-                        h.add_chat(h.host_name(), t)
+                        h.add_chat(h.host_name(), t, "c", str(b or ""))
             if self.lobby_on:
                 self.online_push()
         except Exception:
