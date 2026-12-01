@@ -5,7 +5,7 @@
   const NUMPY = q.get("numpy") || ("https://cdn.jsdelivr.net/pyodide/v" + VERSION + "/full/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl");
   const RING = 1 << 20;
   MJ.diag = function () {
-    return "build 7 | isolated: " + window.crossOriginIsolated + " | service worker: " +
+    return "build 8 | isolated: " + window.crossOriginIsolated + " | service worker: " +
       (navigator.serviceWorker && navigator.serviceWorker.controller ? "active" : "not active") + " | " + navigator.userAgent;
   };
 

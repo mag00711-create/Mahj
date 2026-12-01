@@ -84,6 +84,8 @@
   // An invite link looks like  .../Mahj/#join=CODE : keep the code for the lobby to fill in, and tidy the address bar.
   let joinCode = "";
   try { const m = /[#&]join=([^&]+)/.exec(location.hash); if (m) { joinCode = decodeURIComponent(m[1]); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {}
+  let roomJoin = "";
+  try { const m = /[#&]room=([A-Za-z]{4})/.exec(location.hash); if (m) { roomJoin = m[1].toUpperCase(); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {}
   function canShare() { return !!navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent); }
   function share(text, url) { try { navigator.share({ title: "Mah Jong invitation", text: text }).catch(() => {}); } catch (e) {} }
   // Backup / restore of everything the game keeps (records, players, settings) as one small file.
@@ -111,8 +113,24 @@
     };
     i.click();
   }
+  function download(text, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function report() {
+    let t = "Mah Jong problem report\n" + new Date().toString() + "\n" + navigator.userAgent + "\nScreen " + innerWidth + "x" + innerHeight + " @" + devicePixelRatio + "\n\n";
+    try { t += (window.MJ && MJ.diag ? MJ.diag() : "") + "\n\n"; } catch (e) {}
+    try { t += "--- error log ---\n" + (localStorage.getItem("mjfile:mj_error_log.txt") || "(none)").slice(-6000); } catch (e) {}
+    download(t, "mahjong-problem-report.txt");
+  }
+  function goFull() {
+    try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } catch (e) {}
+  }
+  function mainMenu() { try { location.reload(); } catch (e) {} }
   window.MJ = {
-    base: location.origin + location.pathname, joinCode: joinCode, canShare: canShare, share: share, backup: backup, restore: restore,
+    download: download, report: report, goFull: goFull, mainMenu: mainMenu,
+    base: location.origin + location.pathname, joinCode: joinCode, roomJoin: roomJoin, canShare: canShare, share: share, backup: backup, restore: restore,
     install: install, standalone: standalone,
     savedFiles: savedFiles,
     send: function (m) { if (transport) transport.send(m); },
