@@ -622,9 +622,9 @@ function renderMid(){
  var mood=(S.result&&S.result.kind==='win')?(S.result.winner===0?'win':'sad'):'';
  var av=$('meav');if(av){av.innerHTML=face(S.faces[0],mood);av.className=(S.phase==='play'&&S.turn===0&&!S.paused)?'turn':'';}
  var mn=$('mename');if(mn){mn.innerHTML=esc(S.me||'You')+'<br><span style="font-size:11px;color:#9fd3a8">'+WINDN[S.winds[0]]+(S.dealer===0?' (dealer)':'')+'</span>'+seatTag(0);}
- var tm=$('turnmsg');if(tm){tm.textContent=S.auto?'Autoplay is on:\nthe computer is\nplaying for you.':'Right\u2011click a tile\nto discard, left\u2011click\nand hold to lock.';tm.classList.toggle('yturn',!!(S.phase==='play'&&S.canDiscard&&!(S.swap&&S.swap.pick)));}
+ var tm=$('turnmsg');if(tm){tm.textContent=S.auto?'Autoplay is on:\nthe computer is\nplaying for you.':'Click tiles to pick them.\nRight\u2011click discards,\nclick and hold locks.';tm.classList.toggle('yturn',!!(S.phase==='play'&&S.canDiscard&&!(S.swap&&S.swap.pick)));}
  var mb2=$('mebox');if(mb2){mb2.classList.toggle('turn',S.phase==='play'&&S.turn===0&&!S.paused);}
- var mb=$('tbmj');if(mb){mb.classList.toggle('pulse',!!S.canwin);}var mbk=$('mjblock');if(mbk){mbk.classList.toggle('pulse',!!S.canwin);}
+ var mb=$('tbmj');if(mb){mb.classList.toggle('pulse',!!S.canwin);}if(S.canwin&&S.opts.automj&&!window.AMJ&&!S.auto){window.AMJ=setTimeout(function(){window.AMJ=0;if(S&&S.canwin&&S.opts.automj&&window.py_mahjong){window.py_mahjong();}},1100);}var mbk=$('mjblock');if(mbk){mbk.classList.toggle('pulse',!!S.canwin);}
  $('felt').className=SLIM?'slim':'';
 }
 function toggleSlim(){SLIM=!SLIM;try{localStorage.setItem('mjslim',SLIM?'1':'0');}catch(e){}renderOpps();renderMid();renderCtl();}
@@ -633,6 +633,11 @@ function swTiles(a){return (a||[]).map(function(t){return tl(t);}).join('');}
 function swMark(){var all=document.querySelectorAll('#rack .rt');for(var i=0;i<all.length;i++){all[i].classList.toggle('swsel',!!(S&&S.swap&&SWSEL.indexOf(+all[i].getAttribute('data-id'))>=0));}}
 function swGo(){if(!S||!S.swap||SWSEL.length!==3||!window.py_swap){return;}var names=[];SWSEL.forEach(function(id){var f=find(id);if(f){names.push(L[f.z][f.i].c);}});if(names.length!==3){return;}SWSEL=[];S.swap=null;renderClaim();py_swap(names);}
 function swNote(n){return '<span><b>Swap '+(n.step+1)+' of 3, with '+esc(n.with)+'</b> ('+esc(n.label)+(n.label==='opposite'?' you':' of you')+'). You passed</span>'+swTiles(n.give)+'<span>and got</span>'+swTiles(n.got);}
+var SND=true,ACX=null,WAS_T=false,WAS_C=false;try{SND=localStorage.getItem('mjsnd')!=='0';}catch(e){}
+function sndToggle(){SND=!SND;try{localStorage.setItem('mjsnd',SND?'1':'0');}catch(e){}if(SND){beep(1);}renderCtl();}
+function beep(k){if(!SND){return;}try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();var o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime;o.type='sine';o.frequency.value=k===2?660:880;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.12,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+0.16);}catch(e){}}
+function soundWatch(){if(!S||S.phase!=='play'){WAS_T=false;WAS_C=false;return;}var t=!!(S.canDiscard&&!S.auto),c=!!S.claim;if(t&&!WAS_T){beep(1);}if(c&&!WAS_C){beep(2);}WAS_T=t;WAS_C=c;}
+setInterval(soundWatch,400);
 function renderClaim(){
  var c=$('claim');
  var k0=S&&S.swap?(S.swap.step+'|'+S.hand_no):'';if(k0!==SWKEY){SWKEY=k0;SWSEL=[];}
@@ -765,7 +770,13 @@ function autoLock(){
  for(var kk=L.tray.length-1;kk>=0;kk--){var ot=L.tray[kk];if(L.autoIds.indexOf(ot.id)>=0&&gc[L.grp[ot.id]]<2){L.tray.splice(kk,1);L.rack.push(ot);L.autoIds=L.autoIds.filter(function(i){return i!==ot.id;});}}
  var inR={},inT={};L.rack.forEach(function(o){inR[o.id]=o;});L.tray.forEach(function(o){inT[o.id]=1;});
  L.autoIds=L.autoIds.filter(function(id){if(inR[id]){L.noauto[inR[id].c]=1;return false;}return !!inT[id];});
- var cnt={},moved=false;L.rack.forEach(function(o){cnt[o.c]=(cnt[o.c]||0)+1;});
+
+ var moved=false;
+ /* an auto-locked PAIR that the hand being steered towards no longer asks for goes back to Your Hand (a hand needing one pair never ends up with several locked) */
+ var pp=[];P.g.forEach(function(g){if(g.length===2){pp.push(g.slice().sort().join('|'));}});
+ var byg={};L.tray.forEach(function(o){if(L.autoIds.indexOf(o.id)>=0){(byg[L.grp[o.id]]=byg[L.grp[o.id]]||[]).push(o);}});
+ for(var gk in byg){var gl=byg[gk];if(gl.length===2){var key=gl.map(function(o){return o.c;}).sort().join('|');var ix=pp.indexOf(key);if(ix>=0){pp.splice(ix,1);}else{gl.forEach(function(o){var q=L.tray.indexOf(o);if(q>=0){L.tray.splice(q,1);}L.rack.push(o);L.autoIds=L.autoIds.filter(function(i){return i!==o.id;});});moved=true;}}}
+ var cnt={};L.rack.forEach(function(o){cnt[o.c]=(cnt[o.c]||0)+1;});
  P.g.forEach(function(g){
   if(g.some(function(c){return L.noauto[c];})){return;}
   var need={};g.forEach(function(c){need[c]=(need[c]||0)+1;});
@@ -796,7 +807,7 @@ function renderCtl(){
   '<div class="segl">Draw animation</div>'+segs('anim',[[1,'On'],[0,'Off']],S.opts.anim)+'<div class="segl">Undo discard <span style="text-transform:none;letter-spacing:0;color:#8fae98">(a short pause after each throw so you can take it back)</span></div>'+segs('undo',[[0,'Off'],[1,'On']],S.opts.undo)+'<div class="segl">Goulash after a drawn hand <span style="text-transform:none;letter-spacing:0;color:#8fae98">(offer to swap tiles three times instead of a normal deal)</span></div>'+segs('goulash',[[1,'Offer it'],[0,'Never']],S.opts.goulash)+'<div class="segl">Chows in a goulash <span style="text-transform:none;letter-spacing:0;color:#8fae98">(some groups do not allow chows in a goulash; the rule applies to everyone, computer players too)</span></div>'+segs('gchow',[[1,'Allowed'],[0,'Not allowed']],S.opts.gchow)+
   '<div style="font-size:11px;color:#9fb3a5;margin-bottom:2px">A new level applies from the next hand.</div>'+
   '<div class="lph">Game</div>'+((S.online&&S.online.role==='host')?sw(S.online.aids,'chatAids()','Hints for everyone','Host only: switch the hints on or off for every player'):'')+((S.phase==='play'&&!(S.online&&S.online.role==='guest'))?'<button class="lpb" onclick="QCONF=3;renderCtl()">Redeal<small>Throw this hand in and deal fresh tiles to everyone</small></button>':'')+'<button class="lpb" onclick="menuClose();repReport()">Save a problem report<small>A small text file to email if something goes wrong</small></button><button class="lpb" onclick="menuClose();toggleDsc()">'+(DSC?'Hide discards':'Discards')+'<span class="kb">Space</span><small>Every thrown tile (or hold the Space bar)</small></button>'+
-  sw(S.opts.light,'setLite()','Light mode','For a slow computer: plainer screen, quicker suggestions. Switches off when the game closes')+'<button class="lpb" onclick="menuClose();openUpd()">Updates<small>Check for game updates, or go back to an earlier version</small></button>'+((S.online)?'':'<button class="lpb" onclick="QCONF=4;renderCtl()">Reset names<small>Clear every saved name and record (for handing the game on)</small></button>')+'<button class="lpb" onclick="menuClose();openLog()">Error log<small>See what the game has been doing, and save a copy to send to Chris</small></button>'+'<div class="verline">Version '+(S.ver?ulabel(S.ver):'')+' &middot; &copy; 2026 Chris B</div>';
+  sw(SND,'sndToggle()','Sounds','A soft click when it is your turn or a tile is offered to you')+sw(S.opts.automj,"setOpt('automj',S.opts.automj?0:1)",'Auto Mah Jong','On: the game calls Mah Jong for you the moment your hand is complete. Off: you press the red button')+sw(S.opts.light,'setLite()','Light mode','For a slow computer: plainer screen, quicker suggestions. Switches off when the game closes')+'<button class="lpb" onclick="menuClose();openUpd()">Updates<small>Check for game updates, or go back to an earlier version</small></button>'+((S.online)?'':'<button class="lpb" onclick="QCONF=4;renderCtl()">Reset names<small>Clear every saved name and record (for handing the game on)</small></button>')+'<button class="lpb" onclick="menuClose();openLog()">Error log<small>See what the game has been doing, and save a copy to send to Chris</small></button>'+'<div class="verline">Version '+(S.ver?ulabel(S.ver):'')+' &middot; &copy; 2026 Chris B</div>';
  if(QCONF===1){q.innerHTML='<div class="qbox"><b>Quit the game?</b><div class="seg"><button class="qy" onclick="$(\'tbq\').click()">Yes, quit</button><button onclick="QCONF=0;renderCtl()">No, keep playing</button></div></div>';}
  else if(QCONF===3){q.innerHTML='<div class="qbox"><b>Redeal?</b><small>This hand is thrown in. The dealer stays the same and nothing is recorded.'+((S.online&&S.online.role==='host')?' Everyone at the table gets the new hand.':'')+'</small><div class="seg"><button class="qy" onclick="menuClose();if(window.py_newhand){py_newhand();}">Yes, redeal</button><button onclick="QCONF=0;renderCtl()">No, keep playing</button></div></div>';}
  else if(QCONF===4){q.innerHTML='<div class="qbox"><b>Reset all names?</b><small>This ends the current game and clears every saved name with their records, lesson progress, colours and session wins. The game goes back to the first-time welcome screen. Your game settings stay.</small><div class="seg"><button class="qy" onclick="menuClose();if(window.py_resetnames){py_resetnames();}">Yes, reset</button><button onclick="QCONF=0;renderCtl()">No, keep everything</button></div></div>';}

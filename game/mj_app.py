@@ -224,7 +224,7 @@ class App:
         self.TU = TU_
         E.init(T)
         E.load_table()
-        self.set = {"skill": "Average", "pace": 3, "autosort": 1, "hint": 1, "autolock": 0, "anim": 1, "oneclick": 1, "light": 0, "undo": 0, "goulash": 1, "gchow": 1}
+        self.set = {"skill": "Average", "pace": 3, "autosort": 1, "hint": 1, "autolock": 0, "anim": 1, "oneclick": 1, "light": 0, "undo": 0, "goulash": 1, "gchow": 1, "automj": 0}
         try:
             d = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
             if d.get("skill") in E.SKILLS:
@@ -234,6 +234,7 @@ class App:
             self.set["autosort"] = 1 if d.get("autosort", 1) else 0
             self.set["hint"] = (1 if d.get("hint", 0) else 0) if d.get("aids2") else 1
             self.set["autolock"] = 1 if d.get("autolock", 0) else 0
+            self.set["automj"] = 1 if d.get("automj", 0) else 0
             self.set["anim"] = 1 if d.get("anim", 1) else 0
             self.set["oneclick"] = 1
             self.set["light"] = 0          # Light mode always starts off; it is never remembered
@@ -409,7 +410,7 @@ class App:
             self.set["skill"] = v
         elif k == "pace" and int(v) in (0, 1, 2, 3, 4):
             self.set["pace"] = int(v)
-        elif k in ("autosort", "hint", "autolock", "anim", "oneclick", "light", "undo", "goulash", "gchow"):
+        elif k in ("autosort", "hint", "autolock", "anim", "oneclick", "light", "undo", "goulash", "gchow", "automj"):
             old = self.set.get(k)
             self.set[k] = 1 if int(v) else 0
             if k in ("hint", "autolock") and old != self.set[k]:
@@ -417,7 +418,7 @@ class App:
                     self.guest.send_set()
                 else:
                     self.hub.own_setting(k, self.set[k])
-            if k in ("hint", "autolock", "oneclick", "undo", "goulash", "gchow"):
+            if k in ("hint", "autolock", "oneclick", "undo", "goulash", "gchow", "automj"):
                 self.emit()
             if k in ("hint", "autolock") and old != self.set[k]:
                 try:

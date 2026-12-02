@@ -1141,7 +1141,9 @@ function render(){
  var keep={},ae=document.activeElement,aid=ae&&ae.id,ss=null,se=null;
  Array.prototype.forEach.call(document.querySelectorAll('input[type=text],input:not([type]),textarea'),function(e){if(e.id&&!e.readOnly){keep[e.id]=e.value;}});
  if(ae&&ae.selectionStart!==undefined){ss=ae.selectionStart;se=ae.selectionEnd;}
- $('w').innerHTML=S.lobby==='host'?hostView():(S.lobby==='join'||S.lobby==='lost'?joinView():chooseView());
+ var nh=S.lobby==='host'?hostView():(S.lobby==='join'||S.lobby==='lost'?joinView():chooseView());
+ if(nh===window.LASTW&&$('w').firstChild){return;}
+ window.LASTW=nh;$('w').innerHTML=nh;
  for(var k in keep){var e=$(k);if(e&&!(k==='nm')){e.value=keep[k];}else if(e&&k==='nm'&&document.activeElement===null){}}
  if(keep.nm!==undefined&&$('nm')&&aid==='nm'){$('nm').value=keep.nm;}
  if(aid&&$(aid)){$(aid).focus();try{$(aid).setSelectionRange(ss,se);}catch(x){}}}
