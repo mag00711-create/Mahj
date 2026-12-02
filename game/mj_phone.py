@@ -362,6 +362,73 @@ body.myturn #meav{animation:phturn 1.4s ease-in-out infinite}
 body.phone #claim.on button:not(.pass){padding:8px 12px !important}
 #phgc{min-width:70px}
 #phgc .cn{right:-6px !important;top:-9px !important}
+/* ===================== build 12 ===================== */
+/* the empty book list used to take half the screen under the hands: now the hands list gets all of it */
+body.phone #catalog:not(:has(.hand)){display:none !important}
+/* Settings (with Quit and Restart) opens above the side drawer, full width, and scrolls if it is tall */
+body.phone #lp{left:8px !important;right:8px !important;top:8px !important;width:auto !important;max-height:calc(100dvh - 16px) !important;overflow-y:auto !important;z-index:450 !important;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+body.phone #rtools{overscroll-behavior:contain}
+body.phone #sidecol #phqr{grid-column:1 / 3;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}
+body.phone #phqr button{height:42px;border-radius:10px;font:700 14px system-ui,sans-serif;color:#fff;border:1px solid #ff8a80;background:#c62828;padding:0 4px}
+body.phone #phqr .rb{background:#315b83;border-color:#75a9df}
+body.phone #phqr .fb{background:#2b3d31;border-color:#6b8a76}
+/* top box: low, with my wind and Dealer written sideways beside the avatar */
+body.phone #mebox{grid-template-columns:auto minmax(0,1fr) !important;padding:3px 8px !important;gap:6px !important}
+body.phone #mebox .mtop{display:grid !important;grid-template-columns:14px var(--av,52px) 14px;grid-template-areas:"wl av wr" "nm nm nm";column-gap:2px;row-gap:1px;align-items:center;justify-items:center}
+body.phone #meav{grid-area:av;width:var(--av,52px) !important;height:var(--av,52px) !important;margin:0 !important}
+body.phone #mebox .mnm{grid-area:nm;min-width:0;max-width:100%}
+body.phone #mename{font-size:12px !important;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.phone #mename br,body.phone #mename span[style*="font-size:11px"]{display:none !important}
+body.phone #meslot{min-height:0 !important;align-self:center}
+.phv{writing-mode:vertical-rl;transform:rotate(180deg);font:700 11px/1 system-ui,sans-serif;letter-spacing:.05em;white-space:nowrap;max-height:var(--av,52px);overflow:hidden}
+#phwl{grid-area:wl;color:#9fd3a8}#phwr{grid-area:wr;color:#ffd54a}
+/* other players: shown sets run down both sides of the avatar (two each) and under the name (two more) */
+body.phone .opp .osets{display:flex !important;flex-wrap:nowrap !important;justify-content:center;gap:3px !important;margin:0 !important}
+body.phone .opp .osets .t{--h:var(--oh,14px) !important}
+body.phone .opp .obot{align-items:center}
+body.phone .opp .oset{display:inline-flex;gap:1px}
+body.phone .opp .oset.side{position:absolute;flex-direction:column;z-index:2}
+body.phone .opp .oset.sl{left:2px}body.phone .opp .oset.sr{right:2px}
+/* the red button level with the third player's avatar, the two small switches level with that player's name and wind */
+body.phone #mext{align-self:stretch !important;justify-self:stretch;display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center !important;gap:2px !important;padding:5px 2px 0 !important;box-sizing:border-box;min-width:0 !important;width:100%}
+body.phone #mext #mjblock{gap:0 !important;min-height:0 !important;padding:0 !important;width:auto !important;flex:none}
+body.phone #mext #mjslot{margin:0 !important}
+body.phone #phsw{display:flex;flex-direction:column;gap:2px;width:100%;align-items:stretch;margin-top:5px}
+.psw{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;height:15px;padding:0 3px 0 5px;box-sizing:border-box;border-radius:8px;border:1px solid #4d6a57;background:#0a2c1e;color:#cfe8d6;font:700 10px/1 system-ui,sans-serif;cursor:pointer;position:relative}
+.psw::before{content:"";position:absolute;left:-4px;right:-4px;top:-3px;bottom:-3px}
+#phsw2{height:17px}
+.psw i,#phht i{position:relative;flex:none;width:22px;height:11px;border-radius:6px;background:#5a5a66}
+.psw i::after,#phht i::after{content:"";position:absolute;top:1px;left:1px;width:9px;height:9px;border-radius:50%;background:#fff;transition:left .12s}
+.psw.on i,#phht.on i{background:#46d36b}
+.psw.on i::after,#phht.on i::after{left:12px}
+.psw.dis{opacity:.4}
+/* wall: the count stays visible, the last thrown tile sits beside it (tap the wall to hide it) */
+body.phone #wallbox .wc{left:19% !important;right:auto !important;width:31%}
+body.phone #phld{left:auto !important;right:21%;top:50%;transform:translateY(-50%)}
+body.phone.noldisc #phld{display:none}
+body.phone.noldisc #wallbox .wc{left:0 !important;width:100%}
+/* the hand: one line across the whole width; its height is fixed, so the hands list below never jumps */
+body.phone #rack.zone{grid-template-columns:repeat(var(--pcols,14),minmax(0,1fr)) !important;column-gap:2px !important;row-gap:13px !important;width:100% !important;max-width:none !important;justify-self:stretch !important;margin:0 !important;padding:5px 4px 12px !important;box-sizing:border-box;height:calc((var(--th) + 13px) * var(--prows,1) + 5px) !important;min-height:0 !important;align-content:start}
+body.phone #tray.zone{height:calc(var(--th) + 10px) !important;min-height:0 !important;flex-wrap:nowrap !important;overflow:hidden;box-sizing:border-box;justify-self:stretch;padding:3px 6px 3px 28px !important;gap:0 !important;align-items:center}
+body.phone #tray.zone:not(:has(.mset,.rt)){height:calc(var(--th) + 10px) !important;min-height:0 !important}
+body.phone #tray .mset.shown .t,body.phone #tray .t,body.phone #tray .rt .t,body.phone #tray .mset .t{--h:var(--tth,var(--th)) !important}
+body.phone #tray .mset{margin-left:calc(var(--th) * .12) !important;flex:none}
+body.phone #tray .mset:first-of-type{margin-left:0 !important}
+/* Hints switch in the bottom bar: menu, All, status dot, Hints, friends */
+#phht{display:none;position:fixed;right:74px;bottom:6px;z-index:260;height:26px;padding:0 8px 0 10px;border-radius:13px;background:#0a2c1e;border:1px solid #4d6a57;color:#f4ecd0;font:600 12px system-ui,sans-serif;align-items:center;gap:6px;cursor:pointer}
+body.phone.ingame #phht{display:flex}
+#phht.dis{opacity:.45}
+#phht.on{border-color:#46d36b}
+/* a better hand has appeared: the Best now box flashes until you look at it */
+#best.stale .bb{animation:phstale .8s ease-in-out infinite alternate}
+@keyframes phstale{from{box-shadow:0 0 0 1px #ffd54a}to{box-shadow:0 0 0 4px #ff8a3d,0 0 14px #ff8a3d}}
+.hand.phhit{outline:3px solid #ffd54a;outline-offset:-3px;border-radius:10px}
+/* short phones */
+@media (max-height:720px){body.phone .opp .oset.side{transform-origin:top}}
+
+/* the one-time help bubble sits at the bottom, clear of the hand */
+body.phone #hphint{top:auto !important;bottom:44px !important;left:8px !important;right:8px !important;width:auto !important}
+body.phone #adv .hand .t,body.phone #catalog .hand .t{--h:var(--hth,30px) !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -375,15 +442,20 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   var BIG = store('mjphone.big') === '1';
   function cols() { return BIG ? 5 : 7; }
   function sizeTiles() {
-    var w = window.innerWidth, h = window.innerHeight, c = cols();
-    var cw = (w - 16 - 8 - (c - 1) * 3) / c;
-    var th = Math.floor(cw / 0.76) - 1;
-    var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
-    var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
-    th = Math.max(34, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.072)), Math.floor((room - 34) / 3.15)));
+    var w = window.innerWidth, h = window.innerHeight, gap = 2, avail = w - 12 - 8;
+    var n = Math.max(14, D.querySelectorAll('#rack .rt').length), tw = (avail - (n - 1) * gap) / n, c, th;
+    if (!BIG && tw >= 22) { c = n; th = Math.floor(tw / 0.76) - 1; }          // one row, the whole width of the screen
+    else {                                                                    // too small for one row: two (or three) rows, as before
+      c = cols();
+      var cw = (avail - (c - 1) * 3) / c; th = Math.floor(cw / 0.76) - 1;
+      var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
+      var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
+      th = Math.max(34, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.072)), Math.floor((room - 34) / 3.15)));
+    }
     R.style.setProperty('--av', (h < 700 ? 44 : (h < 780 ? 50 : 56)) + 'px');
     R.style.setProperty('--pth', th + 'px');
     R.style.setProperty('--pcols', c);
+    R.style.setProperty('--prows', Math.ceil(n / c));
   }
 
   /* ---------- top bar and side menu ---------- */
@@ -459,15 +531,26 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     x.appendChild(menuBtn('Restore records', function () { if (M()) { M().restore(); } }));
     var sw = $('swrows'); if (sw) { var h = D.createElement('h4'); h.textContent = 'TILES'; x.appendChild(h); while (sw.firstChild) { x.appendChild(sw.firstChild); } }
     if (sc) { sc.appendChild(x); }
+    /* Quit, Restart and Full screen sit at the very top of the drawer; they open the same safe confirm box as on the computer */
+    if (sc) {
+      var q = D.createElement('div'); q.id = 'phqr';
+      var qb = function (txt, cls, fn) { var b = D.createElement('button'); b.textContent = txt; b.className = cls; b.onclick = function () { D.body.classList.remove('pmenu'); fn(); }; q.appendChild(b); };
+      var ask = function (k) { try { window.menuOpen(); window.QCONF = k; window.renderCtl(); } catch (e) {} };
+      qb('\u23FB Quit', 'qb', function () { ask(1); });
+      qb('\u21BB Restart', 'rb', function () { ask(2); });
+      qb('\u26F6 Full screen', 'fb', function () { var m = M(); if (m && m.goFull) { m.goFull(); } else { var f = $('mfull'); if (f) { f.click(); } } });
+      sc.insertBefore(q, sc.firstChild);
+    }
+    D.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#menubtn')) { D.body.classList.remove('pmenu'); } }, true);   // Settings opens above the drawer, so close the drawer first
   }
 
   /* ---------- which hand card is showing ---------- */
-  var cur = '';
+  var cur = '', holdUntil = 0;
   var cardInfo;
   function nameOf(card) { var b = card && card.querySelector('.pickbtn'); return b ? b.getAttribute('data-n') : ''; }
   var advBusy = false;
   function keepCard() {                              // the list is rebuilt after every turn: stay on the same hand
-    if (!on || advBusy) { return; }
+    if (!on || advBusy || Date.now() < holdUntil) { return; }
     var hl = D.querySelector('#adv .handlist'); if (!hl || !cur) { updatePos(); return; }
     var c = cardInfo(); if (c && nameOf(c.cards[c.i]) === cur) { updatePos(); return; }
     var cards = hl.querySelectorAll('.hand');
@@ -545,6 +628,8 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var origin = inTray ? 'tray' : 'rack', el = nearest(origin, e.clientX, e.clientY); if (!el) { return; }
     e.preventDefault(); e.stopPropagation();
     G = { origin: origin, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: Date.now(), el: el, mode: 'pick', moved: false, id: e.pointerId };
+    // the game redraws the rack now and then: without this the finger's events go to a tile that no longer exists and the drag never ends
+    try { D.body.setPointerCapture(e.pointerId); } catch (x) {}
     refresh();
   }
   function onMove(e) {
@@ -623,9 +708,9 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var p = game && window.innerWidth <= MAXW;
     if (p && !on) { on = true; build(); D.body.classList.add('phone'); }
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
-    if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); }
+    if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 11'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 12'; }
     liteWatch();
   }
   window.addEventListener('resize', check);
@@ -680,7 +765,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else { if (tb.parentNode) { tb.remove(); } if (p.nextSibling !== tgt) { tgt.parentNode.insertBefore(p, tgt); } }
     $('phptxt').textContent = 'Hand ' + (c.i + 1) + ' of ' + c.cards.length + (c.cat ? '' : ', best first');
     cur = nameOf(c.cards[c.i]);
-    if (on) { var top = c.hl.getBoundingClientRect().top; var hh = Math.max(130, Math.floor(window.innerHeight - top - 40)); if (Math.abs(hh - (+R.getAttribute('data-hh') || 0)) > 3) { R.setAttribute('data-hh', hh); R.style.setProperty('--handh', hh + 'px'); } }
+    if (on) { var bx = c.cat ? $('catalog') : $('adv'), hh = Math.max(110, Math.floor((bx ? bx.clientHeight : window.innerHeight - c.hl.getBoundingClientRect().top - 12) - 42)); var ht = Math.max(30, Math.min(38, Math.floor((hh - 80) / 3) - 16)); R.style.setProperty('--hth', ht + 'px'); if (Math.abs(hh - (+R.getAttribute('data-hh') || 0)) > 3) { R.setAttribute('data-hh', hh); R.style.setProperty('--handh', hh + 'px'); } }
     if (c.cat) {
       var fam = families(c), sig = fam.map(function (f) { return f.name + f.at; }).join('|');
       if (sig !== tabSig) {
@@ -751,9 +836,35 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (S && S.swap && S.swap.pick) { return; }
     toggleSel(el);
   }, false);
-  D.addEventListener('click', function (e) {                // the Best now box jumps to that hand
-    if (e.target.closest && e.target.closest('#best') && !(S && S.playing)) { goTo(0); }
-  }, false);
+  /* the Best now box jumps to that hand in the carousel (works on tap, and does not depend on what is chosen) */
+  var lastBest = 0;
+  function jumpBest() {
+    if (Date.now() - lastBest < 400) { return; } lastBest = Date.now();
+    var c = cardInfo(); if (!c) { return; }
+    var hl = c.hl, card = c.cards[0];
+    cur = nameOf(card); holdUntil = Date.now() + 900;
+    hl.style.scrollSnapType = 'none';
+    try { hl.scrollTo({ left: 0, behavior: 'smooth' }); } catch (e) { hl.scrollLeft = 0; }
+    setTimeout(function () { hl.style.scrollSnapType = ''; hl.scrollLeft = 0; updatePos(); }, 520);
+    card.classList.add('phhit'); setTimeout(function () { card.classList.remove('phhit'); }, 1400);
+    buzz(10);
+  }
+  function onBest(e) { if (e.target.closest && e.target.closest('#best') && (e.type === 'click' || e.pointerType === 'touch')) { jumpBest(); } }
+  D.addEventListener('click', onBest, true);
+  D.addEventListener('pointerup', onBest, true);
+
+  /* ---------- Hints on: the best hand is picked for you at the start; if a different hand later becomes the best, the Best now box flashes ---------- */
+  var APK = -1, lastHint = null;
+  function autoPick() {
+    if (!on || !window.S || !S.opts) { return; }
+    var hint = !!S.opts.hint, best = $('best');
+    if (hint !== lastHint) { if (hint) { APK = -1; } lastHint = hint; }
+    if (!hint || S.phase !== 'play' || S.auto) { if (best) { best.classList.remove('stale'); } return; }
+    var first = D.querySelector('#adv .handlist .hand .pickbtn'), bn = first ? first.getAttribute('data-n') : '';
+    if (S.playing && S.playing.n) { if (best) { best.classList.toggle('stale', !!bn && bn !== S.playing.n); } return; }
+    if (best) { best.classList.remove('stale'); }
+    if (APK !== S.hand_no && first && !S.think && S.hands) { APK = S.hand_no; try { window.pickHand(first); } catch (e) {} }
+  }
 
   /* ---------- add someone you are playing with as a friend, right at the table (a private note the chat carries, never shown as text) ---------- */
   var FQ = {}, fqBox = null, friendNames = {};
@@ -805,6 +916,78 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     }
     return u;
   }
+  /* =================== build 12 =================== */
+  var WN = ['East', 'South', 'West', 'North'];
+  /* my wind and "Dealer" are written sideways beside my avatar, so the top box can be low */
+  function windLabels() {
+    var mt = D.querySelector('#mebox .mtop'); if (!mt || !window.S || !S.winds) { return; }
+    var wl = $('phwl'), wr = $('phwr');
+    if (!wl) { wl = D.createElement('span'); wl.id = 'phwl'; wl.className = 'phv'; mt.appendChild(wl); }
+    if (!wr) { wr = D.createElement('span'); wr.id = 'phwr'; wr.className = 'phv'; mt.appendChild(wr); }
+    var W = window.WINDN || {}, a = W[S.winds[0]] || WN[S.winds[0]] || '', b = S.dealer === 0 ? 'Dealer' : '';
+    if (wl.textContent !== a) { wl.textContent = a; } if (wr.textContent !== b) { wr.textContent = b; }
+  }
+  /* the others' shown sets: two down the left of the avatar, two down the right, two under the name; tiles shrink to fit */
+  function fitOppSets() {
+    var ops = D.querySelectorAll('#opps .opp');
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], sets = op.querySelectorAll('.oset'); if (!sets.length) { continue; }
+      var cw = op.clientWidth, ch = op.clientHeight, cnt = [], k;
+      for (k = 0; k < sets.length; k++) { cnt.push(sets[k].querySelectorAll('.t').length); }
+      var grp = function (a, b) { var t = 0, n = 0; for (var j = a; j <= b && j < sets.length; j++) { t += cnt[j]; n++; } return { t: t, n: n }; };
+      var L = grp(0, 1), Rr = grp(2, 3), B = grp(4, 5);
+      var hs = function (g, avail) { return g.t ? Math.max(7, Math.min(14, Math.floor((avail - 3 * (g.n - 1) - g.t) / g.t))) : 14; };
+      var hL = hs(L, ch - 10), hR = hs(Rr, ch - 10), hB = B.t ? Math.max(7, Math.min(14, Math.floor((cw - 8 - 3 * (B.n - 1) - B.t) / (B.t * 0.76)))) : 14;
+      var topL = 5, topR = 5;
+      for (k = 0; k < sets.length; k++) {
+        var el = sets[k], side = k < 2 ? 'sl' : (k < 4 ? 'sr' : ''), h = k < 2 ? hL : (k < 4 ? hR : hB);
+        el.className = 'oset' + (el.classList.contains('cs') ? ' cs' : '') + (side ? ' side ' + side : '');
+        el.style.setProperty('--oh', h + 'px');
+        if (side === 'sl') { el.style.top = topL + 'px'; topL += cnt[k] * (h + 1) + 4; }
+        else if (side === 'sr') { el.style.top = topR + 'px'; topR += cnt[k] * (h + 1) + 4; }
+        else { el.style.top = ''; }
+      }
+    }
+  }
+  /* the two small switches under the red button, in line with the third player's name and wind */
+  function smallSwitches() {
+    var mx = $('mext'); if (!mx) { return; }
+    var box = $('phsw');
+    if (!box) {
+      box = D.createElement('div'); box.id = 'phsw';
+      var mk = function (id, txt, src) { var b = D.createElement('button'); b.id = id; b.className = 'psw'; b.innerHTML = '<span>' + txt + '</span><i></i>'; b.setAttribute('aria-label', txt + ' tiles automatically'); b.onclick = function () { var e = $(src); if (e) { e.click(); } }; box.appendChild(b); };
+      mk('phsw1', 'Sort', 'sortsw'); mk('phsw2', 'Lock', 'locksw');
+      mx.appendChild(box);
+    }
+    var pairs = [['phsw1', 'sortsw'], ['phsw2', 'locksw']];
+    pairs.forEach(function (p) { var b = $(p[0]), e = $(p[1]); if (b && e) { b.classList.toggle('on', e.classList.contains('on')); b.classList.toggle('dis', e.classList.contains('dis')); } });
+  }
+  /* Hints switch in the bottom bar */
+  function hintsPill() {
+    var h = $('phht');
+    if (!h) {
+      h = D.createElement('button'); h.id = 'phht'; h.setAttribute('aria-label', 'Hints on or off'); h.innerHTML = '<span>Hints</span><i></i>';
+      h.onclick = function () { try { window.aidsToggle(); } catch (e) {} };
+      D.body.appendChild(h);
+    }
+    if (window.S && S.opts) { h.classList.toggle('on', !!S.opts.hint); h.classList.toggle('dis', !!(S.online && S.online.locked)); }
+  }
+  /* the Locked row is one line: if it gets long, its tiles shrink instead of wrapping */
+  var traySig = '';
+  function fitTray() {
+    var t = $('tray'); if (!t) { return; }
+    var th = parseFloat(R.style.getPropertyValue('--pth')) || 40, sig = t.querySelectorAll('.rt').length + '|' + t.querySelectorAll('.mset').length + '|' + th + '|' + t.clientWidth;
+    if (sig === traySig) { return; } traySig = sig;
+    R.style.setProperty('--tth', th + 'px');
+    var avail = t.clientWidth - 40, need = 0, k, ch = t.children;
+    for (k = 0; k < ch.length; k++) { if (!ch[k].classList.contains('zl')) { need += ch[k].getBoundingClientRect().width + (parseFloat(getComputedStyle(ch[k]).marginLeft) || 0); } }
+    if (need > avail && need > 0) { R.style.setProperty('--tth', Math.max(16, Math.floor(th * (avail / need) * 0.97)) + 'px'); }
+  }
+  D.addEventListener('click', function (e) {                  // tap the wall to hide or show the last thrown tile
+    if (on && e.target.closest && e.target.closest('#wallbox')) { D.body.classList.toggle('noldisc'); }
+  }, true);
+  function build12() { if (!on) { return; } windLabels(); fitOppSets(); smallSwitches(); hintsPill(); fitTray(); }
+
   function seatOf(name) { for (var p = 1; p < 4; p++) { if (S.names[p] === name) { return p; } } return -1; }
   function decorate() {
     if (!window.S || !S.names) { return; }
@@ -829,7 +1012,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var av = $('meav'); if (av) { av.classList.toggle('thinking', D.body.classList.contains('thinking')); }
     if (cpOpen) { renderPanel(); }
     selRefresh(); friendScan();
-    gameExtras();
+    gameExtras(); build12();
     // the little i on each hand
     var hs = D.querySelectorAll('.hand:not([data-ib])');
     for (var h = 0; h < hs.length; h++) {

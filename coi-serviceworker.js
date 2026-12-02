@@ -1,6 +1,6 @@
 /* Makes the page "cross-origin isolated" (needed for fast messaging with the game's background worker) on hosts such as
    GitHub Pages that cannot set the headers themselves. Registers itself, then reloads the page once. */
-/* build 11 */
+/* build 12 */
 if (typeof window === "undefined") {
   // Chrome, Edge and Firefox can load files from other sites (the Python download) without extra help when the page
   // is isolated in "credentialless" mode. Safari cannot, so for it the files are fetched here and passed on.
@@ -10,7 +10,7 @@ if (typeof window === "undefined") {
   // Offline copy: everything the page fetches is kept after the first visit, so the game opens without a connection.
   // Big files that never change (the Python engine, numpy, tile pictures) are served from the copy first; everything
   // else asks the network first and falls back to the copy.
-  const CACHE = "mj-b11";
+  const CACHE = "mj-b12";
   const FIXED = /\/pyodide\/|\.whl(\?|$)|\/tiles\//;
   const wrap = (res) => {
     if (res.status === 0) return res;
