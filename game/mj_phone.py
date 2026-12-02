@@ -407,13 +407,13 @@ body.phone #wallbox .wc{left:19% !important;right:auto !important;width:31%}
 body.phone #phld{left:auto !important;right:21%;top:50%;transform:translateY(-50%)}
 body.phone.noldisc #phld{display:none}
 body.phone.noldisc #wallbox .wc{left:0 !important;width:100%}
-/* the hand: one line across the whole width; its height is fixed, so the hands list below never jumps */
-body.phone #rack.zone{grid-template-columns:repeat(var(--pcols,14),minmax(0,1fr)) !important;column-gap:2px !important;row-gap:13px !important;width:100% !important;max-width:none !important;justify-self:stretch !important;margin:0 !important;padding:5px 4px 12px !important;box-sizing:border-box;height:calc((var(--th) + 13px) * var(--prows,1) + 5px) !important;min-height:0 !important;align-content:start}
-body.phone #tray.zone{height:calc(var(--th) + 10px) !important;min-height:0 !important;flex-wrap:nowrap !important;overflow:hidden;box-sizing:border-box;justify-self:stretch;padding:3px 6px 3px 28px !important;gap:0 !important;align-items:center}
-body.phone #tray.zone:not(:has(.mset,.rt)){height:calc(var(--th) + 10px) !important;min-height:0 !important}
+/* the hand: three permanent lines (my tiles from the top, the Locked box from the bottom); the height never changes, so the hands list below never jumps */
+body.phone #rack.zone{grid-template-columns:repeat(var(--pcols,7),minmax(0,1fr)) !important;column-gap:2px !important;row-gap:13px !important;width:100% !important;max-width:none !important;justify-self:stretch !important;margin:0 !important;padding:5px 4px 8px !important;box-sizing:border-box;height:calc((var(--th) + 13px) * var(--prows,2) + 4px) !important;min-height:0 !important;align-content:start}
+body.phone #tray.zone{height:calc((var(--th) + 13px) * var(--trows,1) + 4px) !important;min-height:0 !important;flex-wrap:wrap-reverse !important;align-content:flex-start !important;align-items:center !important;overflow:hidden;box-sizing:border-box;justify-self:stretch;padding:3px 6px 3px 28px !important;gap:3px 0 !important}
+body.phone #tray.zone:not(:has(.mset,.rt)){height:calc((var(--th) + 13px) * var(--trows,1) + 4px) !important;min-height:0 !important;padding:3px 6px 3px 28px !important}
 body.phone #tray .mset.shown .t,body.phone #tray .t,body.phone #tray .rt .t,body.phone #tray .mset .t{--h:var(--tth,var(--th)) !important}
 body.phone #tray .mset{margin-left:calc(var(--th) * .12) !important;flex:none}
-body.phone #tray .mset:first-of-type{margin-left:0 !important}
+body.phone #tray .zl{top:calc((var(--th) + 13px) / 2 - 8px) !important;transform:none !important}
 /* Hints switch in the bottom bar: menu, All, status dot, Hints, friends */
 #phht{display:none;position:fixed;right:74px;bottom:6px;z-index:260;height:26px;padding:0 8px 0 10px;border-radius:13px;background:#0a2c1e;border:1px solid #4d6a57;color:#f4ecd0;font:600 12px system-ui,sans-serif;align-items:center;gap:6px;cursor:pointer}
 body.phone.ingame #phht{display:flex}
@@ -429,6 +429,21 @@ body.phone.ingame #phht{display:flex}
 /* the one-time help bubble sits at the bottom, clear of the hand */
 body.phone #hphint{top:auto !important;bottom:44px !important;left:8px !important;right:8px !important;width:auto !important}
 body.phone #adv .hand .t,body.phone #catalog .hand .t{--h:var(--hth,30px) !important}
+body.phone #phsw{margin-top:7px !important;gap:3px}
+.psw{height:13px !important;font-size:9px !important;padding:0 2px 0 4px !important}
+.psw i,#phht i{width:19px;height:10px}
+.psw i::after,#phht i::after{width:8px;height:8px}
+.psw.on i::after,#phht.on i::after{left:10px}
+#phsw2{height:13px !important}
+/* only ever one hands list on screen: the book list when Hints are off, the suggested hands when they are on */
+body.phone:not(.noaids) #catalog{display:none !important}
+body.phone.noaids #adv{display:none !important}
+/* the two small labels above the Best now / Tiles needed boxes: keep every letter visible */
+body.phone #meslot small{letter-spacing:.01em !important;font-size:8.5px !important;padding:0 4px !important;box-sizing:border-box;text-align:center;white-space:nowrap;overflow:visible}
+/* labels above the Best now / Tiles needed boxes never get cut off */
+body.phone #meslot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:0 !important;font-size:8px !important}
+body.phone #fish{flex:none;min-width:92px}
+body.phone #fish .nx small{display:block;text-align:center;overflow:visible}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -442,20 +457,18 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   var BIG = store('mjphone.big') === '1';
   function cols() { return BIG ? 5 : 7; }
   function sizeTiles() {
-    var w = window.innerWidth, h = window.innerHeight, gap = 2, avail = w - 12 - 8;
-    var n = Math.max(14, D.querySelectorAll('#rack .rt').length), tw = (avail - (n - 1) * gap) / n, c, th;
-    if (!BIG && tw >= 22) { c = n; th = Math.floor(tw / 0.76) - 1; }          // one row, the whole width of the screen
-    else {                                                                    // too small for one row: two (or three) rows, as before
-      c = cols();
-      var cw = (avail - (c - 1) * 3) / c; th = Math.floor(cw / 0.76) - 1;
-      var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
-      var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
-      th = Math.max(34, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.072)), Math.floor((room - 34) / 3.15)));
-    }
+    var w = window.innerWidth, h = window.innerHeight, gap = 2, avail = w - 12 - 8, c = cols(), T = BIG ? 4 : 3;
+    var cw = (avail - (c - 1) * gap) / c, th = Math.floor(cw / 0.76) - 1;
+    var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
+    var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
+    th = Math.max(30, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.075)), Math.floor((room - 34) / (T + 0.15))));
+    /* three permanent lines: my tiles take as many lines as they need from the top, the Locked box gets the rest from the bottom */
+    var nr = D.querySelectorAll('#rack .rt').length, rr = Math.max(1, Math.ceil(nr / c)), tr = Math.max(1, T - rr);
     R.style.setProperty('--av', (h < 700 ? 44 : (h < 780 ? 50 : 56)) + 'px');
     R.style.setProperty('--pth', th + 'px');
     R.style.setProperty('--pcols', c);
-    R.style.setProperty('--prows', Math.ceil(n / c));
+    R.style.setProperty('--prows', rr);
+    R.style.setProperty('--trows', tr);
   }
 
   /* ---------- top bar and side menu ---------- */
@@ -710,7 +723,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 12'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 13'; }
     liteWatch();
   }
   window.addEventListener('resize', check);
@@ -960,7 +973,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       mx.appendChild(box);
     }
     var pairs = [['phsw1', 'sortsw'], ['phsw2', 'locksw']];
-    pairs.forEach(function (p) { var b = $(p[0]), e = $(p[1]); if (b && e) { b.classList.toggle('on', e.classList.contains('on')); b.classList.toggle('dis', e.classList.contains('dis')); } });
+    pairs.forEach(function (p) { var b = $(p[0]), e = $(p[1]); if (b && e) { b.classList.toggle('on', e.classList.contains('on')); b.classList.toggle('dis', e.classList.contains('dis') || !!(S.online && S.online.locked && S.online.role !== 'host')); } });
   }
   /* Hints switch in the bottom bar */
   function hintsPill() {
@@ -970,18 +983,21 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       h.onclick = function () { try { window.aidsToggle(); } catch (e) {} };
       D.body.appendChild(h);
     }
-    if (window.S && S.opts) { h.classList.toggle('on', !!S.opts.hint); h.classList.toggle('dis', !!(S.online && S.online.locked)); }
+    if (window.S && S.opts) { var lk = !!(S.online && S.online.locked); h.classList.toggle('on', !!S.opts.hint && !lk); h.classList.toggle('dis', lk && S.online.role !== 'host'); }
   }
   /* the Locked row is one line: if it gets long, its tiles shrink instead of wrapping */
   var traySig = '';
   function fitTray() {
     var t = $('tray'); if (!t) { return; }
-    var th = parseFloat(R.style.getPropertyValue('--pth')) || 40, sig = t.querySelectorAll('.rt').length + '|' + t.querySelectorAll('.mset').length + '|' + th + '|' + t.clientWidth;
+    var th = parseFloat(R.style.getPropertyValue('--pth')) || 40, sig = t.querySelectorAll('.rt').length + '|' + t.querySelectorAll('.mset').length + '|' + th + '|' + R.style.getPropertyValue('--trows') + '|' + t.clientWidth;
     if (sig === traySig) { return; } traySig = sig;
     R.style.setProperty('--tth', th + 'px');
-    var avail = t.clientWidth - 40, need = 0, k, ch = t.children;
-    for (k = 0; k < ch.length; k++) { if (!ch[k].classList.contains('zl')) { need += ch[k].getBoundingClientRect().width + (parseFloat(getComputedStyle(ch[k]).marginLeft) || 0); } }
-    if (need > avail && need > 0) { R.style.setProperty('--tth', Math.max(16, Math.floor(th * (avail / need) * 0.97)) + 'px'); }
+    for (var i = 0; i < 10; i++) {
+      var tr = t.getBoundingClientRect(), over = false, ch = t.children, k, r;
+      for (k = 0; k < ch.length; k++) { if (ch[k].classList.contains('zl')) { continue; } r = ch[k].getBoundingClientRect(); if (r.top < tr.top - 1 || r.bottom > tr.bottom + 1 || r.right > tr.right + 1) { over = true; break; } }
+      if (!over) { break; }
+      R.style.setProperty('--tth', Math.max(16, Math.floor((parseFloat(R.style.getPropertyValue('--tth')) || th) * 0.92)) + 'px');
+    }
   }
   D.addEventListener('click', function (e) {                  // tap the wall to hide or show the last thrown tile
     if (on && e.target.closest && e.target.closest('#wallbox')) { D.body.classList.toggle('noldisc'); }

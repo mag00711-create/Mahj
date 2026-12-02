@@ -756,7 +756,7 @@ setInterval(autoSwap,500);
 function thkTick(){var f=$('thkf');if(!f){return;}var p=Math.min(.94,(Date.now()-THK.t0)/Math.max(THK.ms,800));f.style.width=Math.max(5,Math.round(100*(1-p)))+'%';f.style.background='hsl('+Math.round(125*p)+',85%,48%)';var t2=$('thk2');if(t2){t2.classList.toggle('fl',p>=.9);}}
 function thkSet(on,ms){document.body.classList.toggle('thinking',!!on);var t2=$('thk2');if(t2){if(on){if(!t2.firstChild){t2.innerHTML='<i id="thkf"></i><b>Sorting locks</b>';}t2.style.display='block';}else{t2.style.display='none';t2.innerHTML='';}}if(on){THK.ms=ms||3000;if(!THK.on){THK.on=true;THK.t0=Date.now();THK.iv=setInterval(thkTick,100);thkTick();}}else if(THK.on){THK.on=false;clearInterval(THK.iv);}}
 function sortToggle(){if(!S){return;}setOpt('autosort',S.opts.autosort?0:1);}
-function aidsToggle(){if(S.online&&S.online.locked){return;}var v=S.opts.hint?0:1;setOpt('hint',v);setOpt('autosort',v);if(!S.strict&&!S.online){setOpt('autolock',v);}if(v&&S.opts.autosort){sortRack();renderRack();saveLayout();}renderAll();}
+function aidsToggle(){var on=S.online,host=!!(on&&on.role==='host');if(on&&on.locked&&!host){return;}var v=host?(on.locked?1:0):(S.opts.hint?0:1);if(host&&window.py_net){py_net('aids',v);}setOpt('hint',v);setOpt('autosort',v);if(!S.strict&&!S.online){setOpt('autolock',v);}if(v&&S.opts.autosort){sortRack();renderRack();saveLayout();}renderAll();}
 function alkToggle(){if(!S||S.strict){return;}setOpt('autolock',S.opts.autolock?0:1);}
 function unlockGrp(gone){ /* an auto-locked set lost a tile (thrown by Autoplay): the rest of that set goes back to Your Hand so it can lock again whole */
  var gid=L.grp[gone.id];if(!gid){return;}
@@ -796,7 +796,7 @@ function sw(on,fn,t,sub){return '<button class="lpb lpsw'+(on?' on':'')+'" oncli
 var QCONF=0;
 function renderCtl(){
  var a=$('lpaids'),g=$('lpgame'),q=$('lpquit');if(!a||!g||!S){return;}
- a.innerHTML=sw(S.opts.hint,'aidsToggle()','Hints','One switch for every hint: discard outline, remaining-tile boxes, need/have markings'+(S.online?'':', Auto lock'))+(S.online&&S.online.locked?'<div style="font-size:11px;color:#ffd54a;margin:2px 0 4px">The host has turned the hints off for everyone.</div>':'');
+ a.innerHTML=sw(S.opts.hint,'aidsToggle()','Hints','One switch for every hint: discard outline, remaining-tile boxes, need/have markings'+(S.online?'':', Auto lock'))+(S.online&&S.online.locked&&S.online.role!=='host'?'<div style="font-size:11px;color:#ffd54a;margin:2px 0 4px">The host has turned the hints off for everyone.</div>':'');
  var ma=$('miniaids');if(ma){ma.className=S.opts.hint?'sbtn on':'sbtn';}
  LIGHT=!!S.opts.light;document.body.classList.toggle('lite',LIGHT);
  if(S.theme&&document.documentElement.getAttribute('data-theme')!==S.theme){document.documentElement.setAttribute('data-theme',S.theme);}
