@@ -320,6 +320,48 @@ body.phone #claim .t{--h:44px !important}
 #phfq .y{background:#46d36b;color:#052}#phfq .n{background:#3a2a52;color:#f4ecd0}
 #phrj{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:330;display:none;gap:4px;background:#1d1230;border:1px solid #e8c66a;border-radius:16px;padding:3px 4px;font:700 13px system-ui,sans-serif}
 #phrj button{height:28px;border-radius:12px;border:0;padding:0 12px;background:#e8c66a;color:#241a05;font-weight:700}#phrj .x{background:#3a2a52;color:#f4ecd0;padding:0 9px}
+/* build 11: the Deal the cards row always stays in view at the bottom of the host page */
+.row:has(> button.big[onclick*="'start'"]){position:sticky;bottom:0;z-index:6;background:linear-gradient(rgba(27,16,32,0),#1b1020 28%);padding:22px 0 12px;margin-top:8px}
+/* ===== build 11: the new phone table ===== */
+body.phone #felt{grid-template-columns:84px minmax(0,1fr) 84px !important;grid-template-areas:"me me me" "o1 wall o3" "o2 wall mj" "rack rack rack" "tray tray tray" !important;gap:4px 5px !important}
+body.phone #opps{display:contents !important}
+body.phone #opps .opp:nth-child(1){grid-area:o1}
+body.phone #opps .opp:nth-child(2){grid-area:o2}
+body.phone #opps .opp:nth-child(3){grid-area:o3}
+body.phone .opp{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px !important;border:1px solid #2f4a3a;border-radius:12px;background:#0a2c1e66;min-width:0;box-sizing:border-box}
+body.phone .opp .fc{width:var(--av,52px) !important;height:var(--av,52px) !important}
+body.phone .opp .onm{font-size:12px !important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+body.phone .opp .oslot{display:none !important}
+body.phone .opp .wd{font-size:10px !important}
+body.phone #wallbox{min-height:0 !important;height:auto !important;align-self:stretch}
+body.phone #mext{align-self:center !important;justify-self:center;height:auto !important}
+body.phone #mext #mjslot,body.phone #mext #tbmj{width:var(--av,52px) !important;height:var(--av,52px) !important;min-height:0 !important;font-size:10px !important;line-height:1.05;padding:0 !important}
+body.phone #mext #turnmsg{display:none !important}
+body.phone #tray.zone:not(:has(.mset,.rt)){min-height:22px !important;padding-top:1px !important;padding-bottom:1px !important}
+/* bottom bar: menu left, All chat next to it, friends right */
+body.phone #phmenu{left:8px !important;bottom:6px !important}
+#phgc{position:fixed !important;left:74px;bottom:6px;z-index:260;width:auto !important;height:26px !important;margin:0 !important;padding:0 12px !important;border-radius:13px !important;font:600 12px system-ui,sans-serif !important;line-height:1;display:none;align-items:center;gap:4px}
+#phgc .ic{font-size:13px !important;display:inline !important}
+body.online #phgc{display:flex}
+body:not(.phone) #phgc{position:static !important;width:40px !important;height:40px !important;border-radius:50% !important;margin-left:8px !important;padding:0 !important;font-size:9px !important;display:none}
+body.online:not(.phone) #phgc{display:block}
+body.phone #adv .handlist,body.phone #catalog{height:var(--handh,auto) !important;max-height:none !important;align-items:stretch !important}
+body.phone #adv .handlist .hand,body.phone #catalog .hand{overflow-y:auto;max-height:100%}
+/* build 11 extras */
+#rack .rt.drawn .t{box-shadow:0 0 0 3px #7dffb0,0 0 12px #7dffb0;border-radius:6px;animation:phglow 1s ease-in-out infinite alternate}
+@keyframes phglow{from{box-shadow:0 0 0 2px #7dffb0,0 0 6px #7dffb0}to{box-shadow:0 0 0 3px #7dffb0,0 0 16px #7dffb0}}
+#phld{position:absolute;left:50%;top:51%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
+#phld:empty{display:none}
+#phld small{display:none;font:600 10px system-ui,sans-serif;color:#cfe8d6;white-space:nowrap}
+body:not(.phone) #phld .t{--h:40px}
+body.myturn #meav{animation:phturn 1.4s ease-in-out infinite}
+@keyframes phturn{0%,100%{box-shadow:0 0 0 2px #ffd54a}50%{box-shadow:0 0 0 7px #ffd54a55}}
+#phhl{position:fixed;left:50%;bottom:14px;width:10px;height:10px;border-radius:50%;z-index:260;display:none;transform:translateX(-50%)}
+#phhl.grn{background:#46d36b;box-shadow:0 0 6px #46d36b}#phhl.amb{background:#ffb02e;box-shadow:0 0 6px #ffb02e}
+#claim button.pass{min-width:96px;padding:12px 26px !important;font-size:17px !important}
+body.phone #claim.on button:not(.pass){padding:8px 12px !important}
+#phgc{min-width:70px}
+#phgc .cn{right:-6px !important;top:-9px !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -336,7 +378,10 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var w = window.innerWidth, h = window.innerHeight, c = cols();
     var cw = (w - 16 - 8 - (c - 1) * 3) / c;
     var th = Math.floor(cw / 0.76) - 1;
-    th = Math.max(40, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.066))));
+    var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
+    var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
+    th = Math.max(34, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.072)), Math.floor((room - 34) / 3.15)));
+    R.style.setProperty('--av', (h < 700 ? 44 : (h < 780 ? 50 : 56)) + 'px');
     R.style.setProperty('--pth', th + 'px');
     R.style.setProperty('--pcols', c);
   }
@@ -580,7 +625,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 10'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 11'; }
     liteWatch();
   }
   window.addEventListener('resize', check);
@@ -635,6 +680,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else { if (tb.parentNode) { tb.remove(); } if (p.nextSibling !== tgt) { tgt.parentNode.insertBefore(p, tgt); } }
     $('phptxt').textContent = 'Hand ' + (c.i + 1) + ' of ' + c.cards.length + (c.cat ? '' : ', best first');
     cur = nameOf(c.cards[c.i]);
+    if (on) { var top = c.hl.getBoundingClientRect().top; var hh = Math.max(130, Math.floor(window.innerHeight - top - 40)); if (Math.abs(hh - (+R.getAttribute('data-hh') || 0)) > 3) { R.setAttribute('data-hh', hh); R.style.setProperty('--handh', hh + 'px'); } }
     if (c.cat) {
       var fam = families(c), sig = fam.map(function (f) { return f.name + f.at; }).join('|');
       if (sig !== tabSig) {
@@ -776,13 +822,14 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       e.classList.toggle('fl', n > 0);
       if (n) { if (!cn) { cn = D.createElement('span'); cn.className = 'cn'; e.appendChild(cn); } cn.textContent = n; } else if (cn) { cn.remove(); }
     }
-    var gc = GC, op = $('opps');
-    if (gc && op && gc.parentNode !== op) { op.appendChild(gc); }
+    var gc = GC;
+    if (gc && !gc.parentNode) { D.body.appendChild(gc); }
     if (gc) { var g = u[''] || 0, gn = gc.querySelector('.cn'); gc.classList.toggle('fl', g > 0); if (g) { if (!gn) { gn = D.createElement('span'); gn.className = 'cn'; gc.appendChild(gn); } gn.textContent = g; } else if (gn) { gn.remove(); } }
     var fr = $('phfr'); if (fr) { fr.innerHTML = '👥 <b>' + fo.n + '</b>'; }
     var av = $('meav'); if (av) { av.classList.toggle('thinking', D.body.classList.contains('thinking')); }
     if (cpOpen) { renderPanel(); }
     selRefresh(); friendScan();
+    gameExtras();
     // the little i on each hand
     var hs = D.querySelectorAll('.hand:not([data-ib])');
     for (var h = 0; h < hs.length; h++) {
@@ -791,6 +838,30 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       (function (card, bt) { bt.onclick = function (ev) { ev.stopPropagation(); card.classList.toggle('showinfo'); }; })(hs[h], b);
       hd.appendChild(b);
     }
+  }
+
+  /* ---------- little helpers for play: the tile you just drew glows, the last discard is shown big, your turn pulses, a health dot ---------- */
+  var lastDrawn = null, drawnAt = 0, lastN = -1;
+  function gameExtras() {
+    if (!window.S) { return; }
+    var r = D.querySelectorAll('#rack .rt'), did = window.L && window.L.drawnId;
+    if (did !== lastDrawn) { lastDrawn = did; drawnAt = Date.now(); }
+    var glow = !!did && Date.now() - drawnAt < 4500;
+    for (var i = 0; i < r.length; i++) { r[i].classList.toggle('drawn', glow && +r[i].getAttribute('data-id') === did); }
+    D.body.classList.toggle('myturn', !!(S.canDiscard && S.phase === 'play'));
+    var wb = $('wallbox');
+    if (wb) {
+      var ld = $('phld'); if (!ld) { ld = D.createElement('div'); ld.id = 'phld'; wb.appendChild(ld); }
+      var n = S.last ? S.last.n + '|' + S.last.t : '';
+      if (ld.getAttribute('data-k') !== n) {
+        ld.setAttribute('data-k', n);
+        ld.innerHTML = S.last && window.tl ? window.tl(S.last.t, 38) + '<small></small>' : '';
+        var sm = ld.querySelector('small'); if (sm) { sm.textContent = (S.names[S.last.from] || '') + ' threw'; }
+      }
+    }
+    var hd = $('phhl'), onl = !!S.online;
+    if (onl && !hd) { hd = D.createElement('div'); hd.id = 'phhl'; hd.title = 'Table connection'; D.body.appendChild(hd); }
+    if (hd) { hd.style.display = onl ? 'block' : 'none'; var bad = !!D.querySelector('#opps .opp.gone'); hd.className = bad ? 'amb' : 'grn'; }
   }
   function renderPanel() {
     var p = $('phcp'); if (!p) { return; }
@@ -831,6 +902,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     }
   }, true);
   function phoneWords() {
+    var nx = D.querySelectorAll('#mebox .nx small'); for (var q = 0; q < nx.length; q++) { if (nx[q].textContent === 'NEXT TILES NEEDED') { nx[q].textContent = 'TILES NEEDED'; } }
     var l = D.querySelectorAll('.gsub, #hphint');
     for (var k = 0; k < l.length; k++) {
       var h = l[k].innerHTML;
@@ -1047,6 +1119,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (Date.now() - tAt > 4000 && !busy) { tAt = Date.now(); r.tables().then(function (t) { tables = t; drawTables(r); }); }
     drawTables(r);
     if (r.autoGo && roomVal.length === 4 && !busy) { r.autoGo = false; go(r, roomVal); }
+    if (S.lobby === 'lost' && lastRoom() && !busy && (r.retry || 0) < 3 && Date.now() - (r.retryAt || 0) > 8000) { r.retry = (r.retry || 0) + 1; r.retryAt = Date.now(); roomVal = roomVal || lastRoom(); r.autoGo = true; }
   }
   function drawTables(r) {
     var d = $('rmtab'); if (!d) { return; }
@@ -1089,6 +1162,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var r = R(); if (!r) { return; }
     try {
       if (!window.S) { return; }
+      if (S.online) { r.retry = 0; }
       if (S.lobby === 'host') { hostTick(r); }
       else if (S.lobby === 'join' || S.lobby === 'lost') { guestTick(r); }
       else if ($('w')) { chooseTick(r); }

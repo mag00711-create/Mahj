@@ -108,14 +108,14 @@
       if (R.state !== "ready" && !(await R.wake())) return;
       try {
         const j = await api("/presence", { id: F.id, name: F.name, friends: F.list().map((x) => x.id), room: R.host ? R.host.room : "" }, 15000);
-        if (j.friends) { F.status = j; if (F.onchange) F.onchange(); }
+        if (j.friends) { F.status = j; if (F.onchange) F.onchange(); if (F.checkInvites) F.checkInvites(); }
       } catch (e) {}
     },
     setName(n) { F.name = (n || "").trim().slice(0, 24); ls.set("mjname", F.name); F.beat(); },
     open() { panel(); },
   };
   MJ.friends = F;
-  setInterval(() => { if (F.name && (F.list().length || panelEl)) F.beat(); }, 30000);
+  setInterval(() => { if (F.name && (F.list().length || panelEl)) F.beat(); }, 15000);
 
   /* ---------- the friends panel ---------- */
   let panelEl = null;
@@ -197,6 +197,27 @@
     MJ.bannerOff();
     bannerEl = el("div", { style: "position:fixed;left:8px;right:8px;top:8px;z-index:1500;background:#2a1d3a;border:2px solid #e8c66a;border-radius:12px;padding:10px 12px;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center" }, [el("div", { style: "flex:1", text: t }), el("button", { style: "height:30px;border-radius:8px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;padding:0 10px", text: "OK", on: { click: MJ.bannerOff } })]);
     document.body.appendChild(bannerEl);
+  };
+  /* a friend starts hosting: a pop-up with one tap to join, no code to type */
+  const seenRooms = new Set();
+  F.checkInvites = () => {
+    if (R.host) return;
+    let g = null; try { g = document.getElementById("game").contentWindow; } catch (e) {}
+    if (g && g.S && g.S.online) return;
+    for (const s of F.status.friends || []) {
+      if (!s.online || !s.room || !s.free || seenRooms.has(s.room)) continue;
+      seenRooms.add(s.room);
+      MJ.bannerOff();
+      const join = el("button", { style: "background:#46d36b;border:0;border-radius:9px;padding:8px 14px;font-weight:700;color:#052", text: "Join", on: { click: () => {
+        MJ.bannerOff(); R.autoRoom = s.room; R.autoGo = true;
+        try { g.py_net("open"); g.py_net("join"); } catch (e) { MJ.say("Log in, choose Multiplayer, then Join a game: the code " + s.room + " is filled in."); }
+      } } });
+      const no = el("button", { style: "background:#3a2a52;border:0;border-radius:9px;padding:8px 12px;color:#f4ecd0", text: "Not now", on: { click: () => MJ.bannerOff() } });
+      bannerEl = el("div", { style: "position:fixed;left:8px;right:8px;top:8px;z-index:1500;background:#2a1d3a;border:2px solid #e8c66a;border-radius:12px;padding:10px 12px;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center;max-width:520px;margin:0 auto" }, [el("span", { style: "flex:1", text: (s.name || "A friend") + " is hosting a table. Join?" }), join, no]);
+      document.body.appendChild(bannerEl);
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+      break;
+    }
   };
   if (MJ.roomJoin) setTimeout(() => MJ.say("Room " + MJ.roomJoin + " is waiting for you. Log in, choose Multiplayer, then Join a game: the code is filled in for you."), 1200);
 

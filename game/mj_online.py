@@ -1143,7 +1143,7 @@ function render(){
  if(ae&&ae.selectionStart!==undefined){ss=ae.selectionStart;se=ae.selectionEnd;}
  var nh=S.lobby==='host'?hostView():(S.lobby==='join'||S.lobby==='lost'?joinView():chooseView());
  if(nh===window.LASTW&&$('w').firstChild){return;}
- window.LASTW=nh;$('w').innerHTML=nh;
+ window.LASTW=nh;var kp=['roomcard','joincard'].map(function(i){var e=$(i);if(e&&e.parentNode){e.parentNode.removeChild(e);}return e;}).filter(Boolean);$('w').innerHTML=nh;kp.forEach(function(e){var f=$('w').querySelector('.card');if(f&&f.nextSibling){$('w').insertBefore(e,f.nextSibling);}else{$('w').appendChild(e);}});
  for(var k in keep){var e=$(k);if(e&&!(k==='nm')){e.value=keep[k];}else if(e&&k==='nm'&&document.activeElement===null){}}
  if(keep.nm!==undefined&&$('nm')&&aid==='nm'){$('nm').value=keep.nm;}
  if(aid&&$(aid)){$(aid).focus();try{$(aid).setSelectionRange(ss,se);}catch(x){}}}

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-02.51",
+ "version": "2026-12-02.52",
  "date": "2026-12-02",
  "note": "Fixes: extra locked pairs, host screen flicker. New: Auto Mah Jong switch, tap-to-pick tiles, round Mah Jong button, avatar chat, sounds",
  "files": [
