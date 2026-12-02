@@ -969,7 +969,9 @@ var S=@@STATE@@,LAST={};
 function $(i){return document.getElementById(i);}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function net(a,b,c){if(window.py_net){return py_net(a,b===undefined?'':b,c===undefined?'':c);}}
-function setR(id,h){if(LAST[id]!==h){LAST[id]=h;$(id).innerHTML=h;}}
+var PRESS=0,DEALT=0;document.addEventListener('pointerdown',function(){PRESS=Date.now();},true);['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){setTimeout(function(){PRESS=0;},150);},true);});
+function dealGo(){if(Date.now()-DEALT<4000){return;}DEALT=Date.now();net('start');}
+function setR(id,h){if(PRESS&&Date.now()-PRESS<2500){return;}if(LAST[id]!==h){LAST[id]=h;$(id).innerHTML=h;}}
 function copy(id){var e=$(id);e.focus();e.select();try{if(navigator.clipboard){navigator.clipboard.writeText(e.value);}else{document.execCommand('copy');}}catch(x){document.execCommand('copy');}var b=$(id+'b');if(b){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}}
 function nm(){var e=$('nm');return e?e.value.trim():'';}
 function saveName(){net('name',nm());}
@@ -1011,7 +1013,7 @@ function renderHost(){
  setR('foot','<div class="card"><div class="row"><label><input type="checkbox" '+(H.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints for everyone</label>'+
   '<span class="sm">(hints, locked sets and auto-declare; each player can still turn their own off)</span></div>'+
   '<div class="row"><label>Time to claim a tile: <select onchange="net(\'timer\',this.value)"><option value="0"'+(H.timer==0?' selected':'')+'>wait for everyone</option><option value="10"'+(H.timer==10?' selected':'')+'>10 seconds</option><option value="20"'+(H.timer==20?' selected':'')+'>20 seconds</option><option value="30"'+(H.timer==30?' selected':'')+'>30 seconds</option></select></label></div></div>'+RULES+
-  '<div id="msg" class="bad">'+esc(S.msg)+'</div><div class="row"><button class="go" '+(ready?'':'disabled')+' onclick="net(\'start\')">'+(S.inplay?'Back to the table':'Deal')+'</button><button onclick="net(\'choose\')">&larr; Back</button><button onclick="net(\'back\')">Back to the game</button></div>'+
+  '<div id="msg" class="bad">'+esc(S.msg)+'</div><div class="row"><button class="go" '+(ready?'':'disabled')+' onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the table':'Deal'))+'</button><button onclick="net(\'choose\')">&larr; Back</button><button onclick="net(\'back\')">Back to the game</button></div>'+
   (ready?'':'<p class="sm">You need at least one friend connected before you can deal.</p>'));
 }
 function renderJoin(){
@@ -1115,7 +1117,7 @@ function hostView(){
  t+='<div class="card"><h3>Table rules</h3><div class="st">Everyone plays the same rules: a discard can be claimed for a pung or kong (chows are built from your own tiles), and you win with any hand from the Players\' Companion.</div>'+
   '<div class="row"><label><input type="checkbox" id="aid" '+(h.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints on for everyone</label></div><small>You can change this at any time during the game from the Chat box.</small>'+
   '<div class="row"><label>Time to claim a discard: <select id="tm" onchange="net(\'timer\',this.value)">'+[[0,'No limit (wait for everyone)'],[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds']].map(function(o){return '<option value="'+o[0]+'"'+(h.timer==o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
- t+='<div class="row"><button class="big" onclick="net(\'start\')">'+(S.inplay?'Back to the game':'Deal the cards')+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>';
+ t+='<div class="row"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':'Deal the cards'))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>';
  return t;}
 function joinView(){
  var g=S.guest,t=head('Join a game','Use the invitation code your friend sent you.');
@@ -1137,7 +1139,10 @@ function chooseView(){
  return head('Play online with friends','Up to 4 people. Everyone needs the same version of the game (this one is '+esc(S.ver)+').')+nameBox()+
  '<div class="card"><div class="row"><button class="big" onclick="net(\'name\',$(\'nm\').value);net(\'host\')">Host a game</button><button class="big" style="background:#ffd54a;border-color:#ffe48a" onclick="net(\'name\',$(\'nm\').value);net(\'join\')">Join a game</button></div>'+
  '<small>Hosting: your computer runs the table. Joining: paste the invitation code a friend sent you.</small></div><div class="row"><button class="lnk" onclick="net(\'back\')">Back to the game screen</button></div>';}
+var PRESS=0,DEALT=0;document.addEventListener('pointerdown',function(){PRESS=Date.now();},true);['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){setTimeout(function(){PRESS=0;},150);},true);});
+function dealGo(){if(Date.now()-DEALT<4000){return;}DEALT=Date.now();net('start');}
 function render(){
+ if(PRESS&&Date.now()-PRESS<2500){return;}
  var keep={},ae=document.activeElement,aid=ae&&ae.id,ss=null,se=null;
  Array.prototype.forEach.call(document.querySelectorAll('input[type=text],input:not([type]),textarea'),function(e){if(e.id&&!e.readOnly){keep[e.id]=e.value;}});
  if(ae&&ae.selectionStart!==undefined){ss=ae.selectionStart;se=ae.selectionEnd;}
