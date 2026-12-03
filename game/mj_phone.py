@@ -320,8 +320,6 @@ body.phone #claim .t{--h:44px !important}
 #phfq .y{background:#46d36b;color:#052}#phfq .n{background:#3a2a52;color:#f4ecd0}
 #phrj{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:330;display:none;gap:4px;background:#1d1230;border:1px solid #e8c66a;border-radius:16px;padding:3px 4px;font:700 13px system-ui,sans-serif}
 #phrj button{height:28px;border-radius:12px;border:0;padding:0 12px;background:#e8c66a;color:#241a05;font-weight:700}#phrj .x{background:#3a2a52;color:#f4ecd0;padding:0 9px}
-/* build 11: the Deal the cards row always stays in view at the bottom of the host page */
-.row:has(> button.big[onclick*="'start'"]){position:sticky;bottom:0;z-index:6;background:linear-gradient(rgba(27,16,32,0),#1b1020 28%);padding:22px 0 12px;margin-top:8px}
 /* ===== build 11: the new phone table ===== */
 body.phone #felt{grid-template-columns:84px minmax(0,1fr) 84px !important;grid-template-areas:"me me me" "o1 wall o3" "o2 wall mj" "rack rack rack" "tray tray tray" !important;gap:4px 5px !important}
 body.phone #opps{display:contents !important}
@@ -460,6 +458,58 @@ body:not(.phone) #phnote{left:50%;top:10px;transform:translateX(-50%);padding:10
 @keyframes phnin{from{opacity:0}to{opacity:1}}
 body.phone #fish .nx{min-width:86px;box-sizing:border-box}
 body.phone #meslot small{font-size:7.5px !important}
+
+/* ===================== build 15 ===================== */
+/* steady rings instead of flickering pulses when it is your go */
+body.phone.myturn #meav,body.phone #meav.thinking{animation:none !important;opacity:1 !important}
+body.phone.myturn #meav{box-shadow:0 0 0 3px #ffd54a}
+body.phone .opp.turn .fc::after,body.phone #meav.turn::after,body.phone #mebox.turn::before{animation:none !important}
+body.phone #mebox.turn{animation:none !important}body.phone #mebox.turn::before{display:none}
+body.phone .think{animation:none !important}
+body.phone #rack .rt.drawn .t{animation:none !important;box-shadow:0 0 0 3px #7dffb0}
+/* the two zones: my live tiles on red, the Locked box on light green */
+body.phone #rack.zone{background:#7a2b2e !important;border:1px solid #d77 !important;border-radius:10px !important}
+body.phone #tray.zone{background:#8fd09c !important;border:1px solid #cdeed3 !important;border-radius:10px !important}
+body.phone #tray .zl::before{filter:none}
+/* no yellow frame round the recommended hand */
+body.phone .hand.best,body.phone .hand.best:hover{box-shadow:none !important}
+/* top boxes: Best now close to the avatar, Tiles needed up to three tiles */
+body.phone #mebox{grid-template-columns:68px minmax(0,1fr) !important;gap:3px !important;padding:6px 6px 6px 4px !important}
+body.phone #meslot{gap:4px !important;justify-content:flex-start}
+body.phone #meslot #best{flex:1 1 0 !important}
+body.phone #meslot #fish{flex:0 0 auto !important;min-width:96px !important}
+body.phone #fish .nx{min-width:92px !important}
+body.phone #fish .nxt{justify-content:flex-start;padding:0 1px}
+/* the carousel: a Mine and a Best button beside the arrows, and the frame stays above the bottom buttons */
+body.phone #phpos{gap:3px}
+body.phone #phpos #phptxt{flex:1;text-align:center;font-size:10.5px;min-width:0}
+#phpos button.jm{width:auto !important;min-width:0;padding:0 8px !important;height:30px;font:800 11px system-ui,sans-serif !important;border-radius:9px;letter-spacing:.02em}
+#phmine{background:#7a5a0c !important;border:1px solid #ffd54a !important;color:#fff3c4 !important}
+#phsug{background:#3b2a68 !important;border:1px solid #b79cff !important;color:#eadfff !important}
+#phpos button.jm[disabled]{opacity:.35}
+body:not(.phone) #phpos button.jm{width:auto !important;padding:0 12px}
+/* hints off, hand chosen: the chosen hand shows in the top black box */
+body.phone.noaids #best.mine{display:flex !important}
+#best.mine .bb{color:#9ff0b5 !important}
+/* messages: a 3-second popup directly above the All / Hints buttons, and one tab per private chat (flashing until read) */
+#chattoast,#chatdm{display:none !important}
+#phtoast{display:none;position:fixed;z-index:450;box-sizing:border-box;padding:8px 14px;border-radius:12px;background:#2a1d3a;border:2px solid #ffd54a;color:#fff;font:700 15px/1.25 system-ui,sans-serif;box-shadow:0 0 0 3px #ffd54a66,0 4px 16px #000c;text-align:center;pointer-events:none;animation:phnin .2s ease-out}
+#phtoast.on{display:block}#phtoast.pm{border-color:#ff8a3d;box-shadow:0 0 0 3px #ff8a3d66,0 4px 16px #000c}
+body.phone #phtoast{left:8px;right:8px;bottom:40px}
+body:not(.phone) #phtoast{left:50%;transform:translateX(-50%);bottom:50px;max-width:460px}
+#phdm{position:fixed;z-index:262;display:flex;gap:4px}#phdm:empty{display:none}
+.phdmc{background:#1d3b66;color:#fff;border:1px solid #5b86c4;border-radius:12px;padding:4px 11px;font:700 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0008}
+.phdmc.on{background:#2e6b3a;border-color:#6fcf7f}
+.phdmc.fl{animation:dmfl .7s steps(1) infinite}
+body.phone #phdm{left:6px;bottom:38px;flex-direction:row;flex-wrap:wrap;max-width:62vw}
+body:not(.phone) #phdm{left:0;top:calc(var(--tbh,0px) + var(--gh,0px) + 138px);flex-direction:column;align-items:flex-start}
+body:not(.phone) .phdmc{border-radius:0 12px 12px 0;border-left:0}
+/* laptop: the wall count sits to the left of the south wall, the last discard to its right (they never overlap) */
+body:not(.phone) #wallbox{min-width:150px !important}
+body:not(.phone) #wallbox .wc{left:3% !important;right:auto !important;width:48% !important}
+body:not(.phone) #phld{left:auto !important;right:7% !important;top:50% !important;transform:translateY(-50%) !important}
+body.phone #catalog,body.phone #adv .handlist{box-sizing:border-box !important;padding-bottom:0 !important}
+body:not(.phone) #wallbox #phld{right:18% !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -739,7 +789,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 14'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 15'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -794,7 +844,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else { if (tb.parentNode) { tb.remove(); } if (p.nextSibling !== tgt) { tgt.parentNode.insertBefore(p, tgt); } }
     $('phptxt').textContent = 'Hand ' + (c.i + 1) + ' of ' + c.cards.length + (c.cat ? '' : ', best first');
     cur = nameOf(c.cards[c.i]);
-    if (on) { var bx = c.cat ? $('catalog') : $('adv'), hh = Math.max(110, Math.floor((bx ? bx.clientHeight : window.innerHeight - c.hl.getBoundingClientRect().top - 12) - 42)); var ht = Math.max(26, parseFloat(R.style.getPropertyValue('--pth')) || 30); R.style.setProperty('--hth', ht + 'px'); if (Math.abs(hh - (+R.getAttribute('data-hh') || 0)) > 3) { R.setAttribute('data-hh', hh); R.style.setProperty('--handh', hh + 'px'); } }
+    if (on) { var bx = c.cat ? $('catalog') : $('adv'), hh = Math.max(110, Math.floor((bx ? bx.clientHeight : window.innerHeight - c.hl.getBoundingClientRect().top - 12) - 42)); var ht = Math.max(26, parseFloat(R.style.getPropertyValue('--pth')) || 30); R.style.setProperty('--hth', ht + 'px'); }
     if (c.cat) {
       var fam = families(c), sig = fam.map(function (f) { return f.name + f.at; }).join('|');
       if (sig !== tabSig) {
@@ -945,6 +995,34 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     }
     return u;
   }
+  /* ---------- private-message tabs (one per person you have swapped messages with, kept for this game) and the 3-second message popup ---------- */
+  var dmSig = '', tSig = null, tLen = 0, tTimer = 0;
+  function dmChips(u) {
+    var L = (window.S && S.chat) || [], me = ME(), keys = [], i;
+    for (i = 0; i < L.length; i++) { var m = L[i]; if (!m.to || m.k === 's' || String(m.x).charAt(0) === '\u0001') { continue; } var k = keyOf(m); if (k && keys.indexOf(k) < 0) { keys.push(k); } }
+    var sig = keys.map(function (k) { return k + ':' + (u[k] ? 1 : 0) + ((cpOpen && cpTarget === k) ? 'o' : ''); }).join('|');
+    var box = $('phdm');
+    if (!box) { box = D.createElement('div'); box.id = 'phdm'; D.body.appendChild(box); }
+    if (sig === dmSig) { return; } dmSig = sig; box.innerHTML = '';
+    keys.forEach(function (k) {
+      var b = D.createElement('button'); b.className = 'phdmc' + (u[k] ? ' fl' : '') + ((cpOpen && cpTarget === k) ? ' on' : '');
+      b.textContent = '\u2709 ' + k; b.onclick = function () { if (cpOpen && cpTarget === k) { closeChat(); } else { openChat(k); } }; box.appendChild(b);
+    });
+  }
+  function dmToast() {
+    var L = ((window.S && S.chat) || []).filter(function (m) { return String(m.x || '').charAt(0) !== '\u0001'; }), me = ME();
+    var sig = L.length + '|' + (L.length ? L[L.length - 1].n + L[L.length - 1].x : '');
+    if (tSig === null || L.length < tLen) { tSig = sig; tLen = L.length; return; }
+    if (sig === tSig) { return; }
+    var fresh = L.length > tLen ? L.slice(tLen) : [L[L.length - 1]]; tSig = sig; tLen = L.length;
+    for (var i = fresh.length - 1; i >= 0; i--) {
+      var m = fresh[i]; if (m.k === 's' || m.n === me || (m.to && m.to !== me)) { continue; }
+      if (cpOpen && cpTarget === (m.to ? m.n : '')) { return; }
+      var t = $('phtoast'); if (!t) { t = D.createElement('div'); t.id = 'phtoast'; D.body.appendChild(t); }
+      t.textContent = (m.to ? '\u2709 ' : '\uD83D\uDCAC ') + m.n + (m.to ? ' (private)' : '') + ': ' + m.x; t.className = 'on' + (m.to ? ' pm' : '');
+      clearTimeout(tTimer); tTimer = setTimeout(function () { t.className = ''; }, 3000); buzz(12); return;
+    }
+  }
   /* =================== build 12 =================== */
   var WN = ['East', 'South', 'West', 'North'];
   /* my wind and "Dealer" are written sideways beside my avatar, so the top box can be low */
@@ -1061,9 +1139,10 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var gc = GC;
     if (gc && !gc.parentNode) { D.body.appendChild(gc); }
     if (gc) { var g = u[''] || 0, gn = gc.querySelector('.cn'); gc.classList.toggle('fl', g > 0); if (g) { if (!gn) { gn = D.createElement('span'); gn.className = 'cn'; gc.appendChild(gn); } gn.textContent = g; } else if (gn) { gn.remove(); } }
-    var fr = $('phfr'); if (fr) { fr.innerHTML = '👥 <b>' + fo.n + '</b>'; }
+    var fr = $('phfr'); if (fr && fr.getAttribute('data-n') !== String(fo.n)) { fr.setAttribute('data-n', fo.n); fr.innerHTML = '👥 <b>' + fo.n + '</b>'; }
     var av = $('meav'); if (av) { av.classList.toggle('thinking', D.body.classList.contains('thinking')); }
     if (cpOpen) { renderPanel(); }
+    dmChips(u); dmToast();
     selRefresh(); friendScan();
     gameExtras(); build12();
     // the little i on each hand
@@ -1206,6 +1285,103 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       if (calm > 240000) { calm = 0; autoLite = false; try { window.setLite(); } catch (e) {} }
     }
   }
+
+  /* =================== build 15 =================== */
+  /* the side drawer closes by itself 4 seconds after it was opened (touching it starts the 4 seconds again) */
+  var drTimer = 0;
+  function drawerWatch() {
+    if (!D.body.classList.contains('pmenu')) { if (drTimer) { clearTimeout(drTimer); drTimer = 0; } return; }
+    if (!drTimer) { drTimer = setTimeout(function () { drTimer = 0; D.body.classList.remove('pmenu'); }, 4000); }
+  }
+  new MutationObserver(drawerWatch).observe(D.body, { attributes: true, attributeFilter: ['class'] });
+  D.addEventListener('pointerdown', function (e) { if (drTimer && e.target.closest && e.target.closest('#rtools')) { clearTimeout(drTimer); drTimer = 0; drawerWatch(); } }, true);
+
+  /* Tiles needed: never more than three tiles, each one fully visible */
+  var origFish = window.fitFish;
+  window.fitFish = function () {
+    if (!on) { return origFish && origFish(); }
+    var f = $('fish'), c = D.querySelector('#fish .nxt'); if (!f || !c) { return; }
+    var k = c.children, i; f.style.removeProperty('--fnth');
+    for (i = 0; i < k.length; i++) { k[i].style.display = i < 3 ? '' : 'none'; }
+    var v = k.length ? k[0].offsetHeight : 0;
+    while (v > 16 && c.scrollWidth > c.clientWidth + 1) { v -= 2; f.style.setProperty('--fnth', v + 'px'); }
+  };
+
+  /* Best box / carousel: jump to the hand I am playing, or to the suggested one */
+  function myCard() { var b = D.querySelector('#adv .handlist .hand .pickbtn.on, #catalog .hand .pickbtn.on'); return b ? b.closest('.hand') : null; }
+  function jumpCard(card) {
+    var c = cardInfo(); if (!c || !card) { return; }
+    var idx = Array.prototype.indexOf.call(c.cards, card); if (idx < 0) { return; }
+    cur = nameOf(card); holdUntil = Date.now() + 900;
+    c.hl.style.scrollSnapType = 'none';
+    try { c.hl.scrollTo({ left: idx * c.st, behavior: 'smooth' }); } catch (e) { c.hl.scrollLeft = idx * c.st; }
+    setTimeout(function () { c.hl.style.scrollSnapType = ''; c.hl.scrollLeft = idx * c.st; updatePos(); }, 520);
+    card.classList.add('phhit'); setTimeout(function () { card.classList.remove('phhit'); }, 1400);
+    buzz(10);
+  }
+  function jumpMine() { var m = myCard(); if (m) { jumpCard(m); } else { toast('Pick a hand first: press "Play this hand" on a card.'); } }
+  function jumpSug() { var c = cardInfo(); if (c && !c.cat) { jumpCard(c.cards[0]); } }
+  var origEnsure = ensurePos;
+  ensurePos = function () {
+    var p = origEnsure(); if (!p) { return p; }
+    if (!$('phmine')) {
+      var m = D.createElement('button'); m.id = 'phmine'; m.className = 'jm'; m.textContent = '✓ Mine'; m.setAttribute('aria-label', 'Jump to my hand');
+      var g = D.createElement('button'); g.id = 'phsug'; g.className = 'jm'; g.textContent = '★ Best'; g.setAttribute('aria-label', 'Jump to the suggested hand');
+      p.insertBefore(m, $('phptxt')); p.insertBefore(g, $('phnext'));
+      m.onclick = jumpMine; g.onclick = jumpSug;
+    }
+    return p;
+  };
+  function jumpButtons() {
+    var m = $('phmine'), g = $('phsug'); if (!m) { return; }
+    var hint = !!(window.S && S.opts && S.opts.hint), c = cardInfo();
+    m.disabled = !myCard(); g.style.display = (hint && c && !c.cat) ? '' : 'none';
+  }
+
+  /* the top black box: with Hints on it shows the suggestion, with Hints off it shows my chosen hand once I have picked one; touching it jumps to that hand */
+  function mineBox() {
+    var b = $('best'); if (!b || !window.S || !S.opts) { return; }
+    var hintsOff = !S.opts.hint, nm = (S.playing && S.playing.n) || '';
+    if (hintsOff && nm && S.phase === 'play') {
+      if (b.getAttribute('data-mine') !== nm || !b.classList.contains('mine') || !b.firstChild) {
+        b.classList.add('mine'); b.setAttribute('data-mine', nm); b.innerHTML = '<div class="bb"></div><small>MY HAND</small>'; b.firstChild.textContent = '✓ ' + nm;
+      }
+    } else if (b.classList.contains('mine')) { b.classList.remove('mine'); b.removeAttribute('data-mine'); if (hintsOff) { b.innerHTML = ''; } }
+  }
+  var origJump = jumpBest;
+  jumpBest = function () { var b = $('best'); if (b && b.classList.contains('mine')) { if (Date.now() - lastBest < 400) { return; } lastBest = Date.now(); jumpMine(); return; } origJump(); };
+
+  /* the hand card in the carousel: the biggest tiles (never bigger than the rack tiles) that keep every hand on two lines */
+  var fitSig = '';
+  function fitHandTiles() {
+    if (!on) { return; }
+    var c = cardInfo(); if (!c) { return; }
+    var pth = Math.max(26, parseFloat(R.style.getPropertyValue('--pth')) || 30);
+    var sig = c.cards.length + '|' + c.hl.clientWidth + '|' + pth + '|' + (window.S ? S.hand_no : '') + '|' + c.cards[0].textContent.length + '|' + c.cards[c.cards.length - 1].textContent.length;
+    if (sig === fitSig) { return; } fitSig = sig;
+    var rows = []; for (var i = 0; i < c.cards.length; i++) { var r = c.cards[i].querySelector('.finrow'); if (r) { rows.push(r); } }
+    function lines() {
+      var m = 0;
+      for (var a = 0; a < rows.length; a++) { var tops = {}, n = 0, ch = rows[a].children; for (var b = 0; b < ch.length; b++) { var t = Math.round(ch[b].offsetTop / 6); if (!tops[t]) { tops[t] = 1; n++; } } if (n > m) { m = n; } }
+      return m;
+    }
+    var ht = pth; R.style.setProperty('--hth', ht + 'px');
+    while (ht > 14 && lines() > 2) { ht -= 1; R.style.setProperty('--hth', ht + 'px'); }
+    R.setAttribute('data-ht', ht);
+  }
+  var origUpdate = updatePos;
+  updatePos = function () {
+    origUpdate();
+    var ht = +R.getAttribute('data-ht'); if (ht) { R.style.setProperty('--hth', ht + 'px'); }
+    jumpButtons(); mineBox();
+    if (on) {
+      var c = cardInfo();
+      if (c) { var top = c.hl.getBoundingClientRect().top, hh = Math.max(110, Math.floor(window.innerHeight - top - 44)); if (Math.abs(hh - (+R.getAttribute('data-hh') || 0)) > 2) { R.setAttribute('data-hh', hh); R.style.setProperty('--handh', hh + 'px'); } }
+      fitHandTiles();
+    }
+  };
+  setInterval(function () { try { updatePos(); } catch (e) {} }, 700);
+
   window.MJPhone = { check: check, back: closeOpen };
 })();
 
@@ -1371,7 +1547,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   function lastRoom() { try { var o = JSON.parse(parent.localStorage.getItem('mjlast') || 'null'); return (o && o.live && Date.now() - o.t < 3 * 3600e3) ? o.room : ''; } catch (e) { return ''; } }
   function go(r, code) {
-    if (busy) { return; }
+    if (busy) { return; } r.joinT = Date.now();
     if (!code || code.length !== 4) { msg = 'Type the 4-letter room code.'; $('rmmsg').innerHTML = esc(msg); return; }
     busy = true; msg = r.state === 'ready' ? 'Joining...' : 'Waking the room server... the first time can take up to a minute.'; $('rmmsg').innerHTML = esc(msg);
     var nm = ($('nm') && $('nm').value) || S.name || 'Friend';

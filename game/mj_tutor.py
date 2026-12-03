@@ -26,6 +26,32 @@ def _slug(n):
     return re.sub(r"[^a-z0-9]+", "_", n.lower()).strip("_")[:24] or "player"
 
 
+AVATAR_FILE = BASE / "avatars.json"
+
+
+def avatar_all():
+    try:
+        d = json.loads(AVATAR_FILE.read_text("utf-8"))
+        return {str(k): int(v) for k, v in d.items() if 0 <= int(v) < 100}
+    except Exception:
+        return {}
+
+
+def avatar_get(name):
+    """The chosen avatar number for this player, as a face seed (0 = none chosen)."""
+    v = avatar_all().get(clean_name(name).lower())
+    return 10000000 + v if v is not None else 0
+
+
+def avatar_set(name, v):
+    d = avatar_all()
+    d[clean_name(name).lower()] = int(v)
+    try:
+        AVATAR_FILE.write_text(json.dumps(d), "utf-8")
+    except Exception:
+        pass
+
+
 def players_get():
     """{'cur': name in use ('' = no name), 'list': saved names}."""
     lst, cur = [], ""
@@ -40,7 +66,8 @@ def players_get():
         pass
     if cur and cur.lower() not in [y.lower() for y in lst]:
         lst.append(cur)
-    return {"cur": cur, "list": lst[:30]}
+    av = avatar_all()
+    return {"cur": cur, "list": lst[:30], "av": {n: av[n.lower()] for n in lst if n.lower() in av}}
 
 
 def _pdir(name):

@@ -304,6 +304,10 @@ class App:
         self.lobby_on = False
         self.gthread = None
         self.hub = mj_online.Hub(self)
+        try:
+            self.hub.myface = self.TU.avatar_get(self.hub.name)
+        except Exception:
+            pass
         self.g = E.Game(self.hub, self.set["skill"])
         # flags for the main thread
         self.f = {"quit": False, "mj": False, "rank": False, "undo": False, "wr": None, "learn": None, "pick": None,
@@ -388,6 +392,7 @@ class App:
         ex("tutor_play", lambda *x: self.f.__setitem__("tutor_play", True))
         ex("players", lambda *x: self.TU.players_get())
         ex("setplayer", lambda n="", ad=0, *x: self.set_player(n, ad))
+        ex("avatar", lambda n="", v=0, *x: self.set_avatar(n, v))
         ex("tutor_reset", lambda w="lessons", *x: self.TU.reset(self.T, "all" if w == "all" else "lessons"))
         ex("pick", lambda i=0, ms=0, *x: self.f.__setitem__("pick", (int(i), int(ms))))
         ex("drillpick", lambda i=0, ms=0, *x: self.f.__setitem__("dpick", (int(i), int(ms))))
@@ -759,12 +764,26 @@ class App:
         threading.Timer(0.4, self._restart_prog).start()
         return True
 
+    def set_avatar(self, n, v):
+        try:
+            self.TU.avatar_set(n, int(v))
+            if self.hub.name.lower() == str(n).strip().lower():
+                self.hub.myface = self.TU.avatar_get(n)
+                self.g.faces[0] = self.hub.myface
+                self.emit()
+        except Exception as e:
+            print("avatar problem:", e)
+        return True
+
     def set_player(self, n, adopt=0):
         r = self.TU.players_set(self.T, n, bool(adopt))
         self.web.theme_id = self.TU.theme_get()
         try:
             if r["cur"]:
                 self.hub.name = r["cur"]
+                self.hub.myface = self.TU.avatar_get(r["cur"])
+                if self.hub.myface:
+                    self.g.faces[0] = self.hub.myface
         except Exception:
             pass
         try:
@@ -1388,10 +1407,12 @@ class App:
             m = self.meta or {}
             na = bool(self.guest.noaids)
             return {"role": "guest", "host": self.guest.host, "aids": not na, "locked": na, "ready": m.get("ready", []),
-                    "ready_me": self.ready_me, "rules": m.get("rules") or self.guest.rules}
+                    "ready_me": self.ready_me, "rules": m.get("rules") or self.guest.rules,
+                    "me": m.get("me") or self.guest.name, "humans": m.get("humans") or []}
         if self.hub.active():
             return {"role": "host", "aids": not self.hub.noaids, "locked": bool(self.hub.noaids), "ready": self.hub.ready_list(),
-                    "rules": mj_online.rules_lines(self.hub.noaids, self.hub.timer)}
+                    "rules": mj_online.rules_lines(self.hub.noaids, self.hub.timer),
+                    "me": self.hub.host_name(), "humans": self.hub.humans()}
         return None
 
     def seat_info(self):
@@ -1401,11 +1422,17 @@ class App:
 
     def chat_lines(self):
         if self.role == "guest":
-            return self.gchat[-40:]
-        return self.hub.chat[-40:] if self.hub.active() else []
+            return self.gchat[-60:]
+        if not self.hub.active():
+            return []
+        me = self.hub.host_name()
+        return [l for l in self.hub.chat if not l.get("to") or me in (l["n"], l["to"])][-60:]
 
-    def add_chat(self, who, text, kind="c", to=""):
-        self.gchat.append({"n": who, "x": text, "k": kind, "to": to})
+    def add_chat(self, who, text, kind="c", to=None):
+        line = {"n": who, "x": text, "k": kind}
+        if to:
+            line["to"] = to
+        self.gchat.append(line)
         self.gchat = self.gchat[-60:]
         self.emit()
 
@@ -1541,10 +1568,11 @@ class App:
             elif act == "chat":
                 t = str(a).strip()[:200]
                 if t:
+                    to = str(b).strip() or None
                     if self.role == "guest" and self.guest:
-                        self.guest.send_chat(t, str(b or ""))
+                        self.guest.send_chat(t, to)
                     elif h.active():
-                        h.add_chat(h.host_name(), t, "c", str(b or ""))
+                        h.add_chat(h.host_name(), t, "c", to)
             if self.lobby_on:
                 self.online_push()
         except Exception:

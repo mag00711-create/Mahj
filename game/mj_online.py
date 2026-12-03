@@ -118,6 +118,7 @@ class Slot:
     def __init__(self, token, link, code):
         self.token, self.link, self.code = token, link, code
         self.id = token.hex()
+        self.face = 0
         self.name, self.state, self.seat = "", "invited", None     # invited, connecting, linked, seated, dropped, rejected, failed
         self.auto = True           # this friend's Hints switch (their own choice)
         self.autolock = False      # this friend's Auto lock switch
@@ -150,6 +151,7 @@ class Hub:
         self.ans = {}
         self.aid = 0
         self.name = load_name()
+        self.myface = 0
         self.lock = threading.RLock()
         self.th = None
         self.run = False
@@ -322,6 +324,11 @@ class Hub:
                             s.state, s.note = "rejected", "different version"
                         else:
                             s.name = clean_name(m.get("name"), s.name or "Player")
+                            try:
+                                fv = int(m.get("face") or 0)
+                                s.face = fv if 10000000 <= fv < 10000100 else 0
+                            except Exception:
+                                s.face = 0
                             s.auto = bool(m.get("aids", m.get("auto", True)))
                             s.autolock = bool(m.get("autolock"))
                             s.state = "linked" if s.state != "seated" else "seated"
@@ -330,7 +337,7 @@ class Hub:
                             self.add_chat("", f"{s.name} has joined.", "s")
                         changed = True
                     elif t == "chat":
-                        self.add_chat(s.name, str(m.get("x", ""))[:200], "c", str(m.get("to", ""))[:40])
+                        self.add_chat(s.name, str(m.get("x", ""))[:200], "c", m.get("to") or None)
                     elif t == "set":
                         na, nl = bool(m.get("aids")), bool(m.get("auto"))
                         if s.state in ("seated", "linked"):
@@ -372,12 +379,21 @@ class Hub:
                 self.send_meta()
 
     # ---- chat
-    def add_chat(self, who, text, kind="c", to=""):
-        line = {"n": who, "x": text, "k": kind, "to": to}
+    def humans(self):
+        return [self.host_name()] + [s.name for s in self.seated().values() if s.name]
+
+    def add_chat(self, who, text, kind="c", to=None):
+        line = {"n": who, "x": text, "k": kind}
+        if to:
+            if to not in self.humans() or to == who:
+                return
+            line["to"] = to                              # a private message: only the sender and the receiver ever get it
         self.chat.append(line)
         self.chat = self.chat[-60:]
         for s in self.slots:
-            if s.link.up() and s.state in ("linked", "seated") and (not to or s.name == to or s.name == who):
+            if s.link.up() and s.state in ("linked", "seated"):
+                if to and s.name not in (who, to):
+                    continue
                 s.link.send({"t": "chat", **line})
         try:
             self.app.emit()
@@ -423,7 +439,7 @@ class Hub:
             rot[hostix]["ms"] = int(sl.link.rtt * 1000)         # how fast the host is for this friend
         wt = self.wait_name if (self.wait_seat is not None and self.wait_seat != seat) else ""
         return {"t": "meta", "info": rot, "ready": self.ready_list(), "wait": wt, "noaids": self.noaids,
-                "rules": rules_lines(self.noaids, self.timer)}
+                "humans": self.humans(), "me": sl.name if sl else "", "rules": rules_lines(self.noaids, self.timer)}
 
     def send_meta(self):
         self.last_meta = time.time()
@@ -459,6 +475,8 @@ class Hub:
         """Called before each deal: seat new guests, hand empty seats back to the computer."""
         g = self.app.g
         g.names[0] = self.host_name() if any(x.state in ("linked", "seated") and not x.dropped for x in self.slots) else "You"
+        if self.myface:
+            g.faces[0] = self.myface
         for s in list(self.slots):
             if s.seat is not None and s.dropped:
                 self.drop_seat(s.seat)
@@ -477,7 +495,7 @@ class Hub:
                 while nm in g.names:
                     nm = f"{s.name} {k}"
                     k += 1
-                g.names[p], g.faces[p] = nm, face_for(s.name)
+                g.names[p], g.faces[p] = nm, (s.face or face_for(s.name))
                 s.seat, s.state = p, "seated"
         for p in (1, 2, 3):
             if p not in g.humans and g.bots[p] is None:
@@ -807,7 +825,7 @@ class Guest:
                     self.push()                           # lets the lobby show the 15-second reply-code step
             if lk.up() and not self.hello:
                 self.hello = True
-                lk.send({"t": "hello", "proto": PROTO, "ver": self.app._version(), "name": self.name,
+                lk.send({"t": "hello", "proto": PROTO, "ver": self.app._version(), "name": self.name, "face": getattr(self.app.hub, "myface", 0),
                                 "aids": bool(self.app.set["hint"]), "autolock": bool(self.app.set["autolock"])})
             for m in lk.recv():
                 t = m.get("t")
@@ -826,7 +844,7 @@ class Guest:
                     self.status, self.msg = "rejected", m.get("why", "The host would not let you in.")
                     self.push()
                 elif t == "chat":
-                    self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"), m.get("to", ""))
+                    self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"), m.get("to"))
                 elif t == "bye":
                     self.lose("The host ended the game.")
                     return
@@ -909,9 +927,9 @@ class Guest:
         if self.link and self.link.up():
             self.link.send({"t": "ans", "id": i, "a": a})
 
-    def send_chat(self, text, to=""):
+    def send_chat(self, text, to=None):
         if self.link and self.link.up():
-            self.link.send({"t": "chat", "x": str(text)[:200], "to": to})
+            self.link.send({"t": "chat", "x": str(text)[:200], "to": to or ""})
 
     def send_set(self):
         if self.link and self.link.up():
@@ -999,7 +1017,6 @@ function slotHtml(s,i){
 }
 function renderHost(){
  var H=S.host,n=0,live=0,i;
- setR('top','<h1>Host a game</h1>');
  var net_=H.status==='starting'?'<span class="warn">Getting your connection ready...</span>':H.status==='nonet'?'<span class="bad">Could not start online play on this computer.</span>':H.status==='lan'?'<span class="warn">Could not find your public internet address, so only friends on your own home network can join.</span>':'<span class="ok">Your connection is ready.</span>';
  var h='<div class="card"><div class="row"><b>Your name:</b> <b>'+esc(S.name)+'</b><input id="nm" type="hidden" value="'+esc(S.name)+'"></div><div style="margin-top:6px">'+net_+'</div></div>';
  for(i=0;i<H.slots.length;i++){h+=slotHtml(H.slots[i],i);if(H.slots[i].state==='linked'||H.slots[i].state==='seated'){live++;}if(H.slots[i].state!=='failed'&&H.slots[i].state!=='rejected'&&H.slots[i].state!=='dropped'){n++;}}
@@ -1010,11 +1027,11 @@ function renderHost(){
    for(var k in vals){if($(k)){$(k).value=vals[k];}}if(focus&&$(focus)){$(focus).focus();}
  }
  var ready=live>0;
+ setR('top','<h1>Host a game</h1><div class="row dealtop"><button class="go" '+(ready?'':'disabled')+' onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the table':'Deal'))+'</button></div>'+(ready?'':'<p class="sm">You need at least one friend connected before you can deal.</p>'));
  setR('foot','<div class="card"><div class="row"><label><input type="checkbox" '+(H.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints for everyone</label>'+
   '<span class="sm">(hints, locked sets and auto-declare; each player can still turn their own off)</span></div>'+
   '<div class="row"><label>Time to claim a tile: <select onchange="net(\'timer\',this.value)"><option value="0"'+(H.timer==0?' selected':'')+'>wait for everyone</option><option value="10"'+(H.timer==10?' selected':'')+'>10 seconds</option><option value="20"'+(H.timer==20?' selected':'')+'>20 seconds</option><option value="30"'+(H.timer==30?' selected':'')+'>30 seconds</option></select></label></div></div>'+RULES+
-  '<div id="msg" class="bad">'+esc(S.msg)+'</div><div class="row"><button class="go" '+(ready?'':'disabled')+' onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the table':'Deal'))+'</button><button onclick="net(\'choose\')">&larr; Back</button><button onclick="net(\'back\')">Back to the game</button></div>'+
-  (ready?'':'<p class="sm">You need at least one friend connected before you can deal.</p>'));
+  '<div id="msg" class="bad">'+esc(S.msg)+'</div><div class="row"><button onclick="net(\'choose\')">&larr; Back</button><button onclick="net(\'back\')">Back to the game</button></div>');
 }
 function renderJoin(){
  var G=S.guest;
@@ -1091,7 +1108,7 @@ function hostView(){
  var h=S.host,t=head('Host a game','Your computer runs the game. Friends see only their own tiles.');
  if(h.status==='starting'){return t+'<div class="card st">Getting ready...</div>';}
  if(h.status==='nonet'){return t+'<div class="card"><span class="bad">Could not open the network.</span><br><small>Check that this computer is online. If a firewall window appeared, choose Allow.</small></div><button onclick="net(\'choose\')">Back</button>';}
- t+=nameBox();
+ t+='@@DEALROW@@'+nameBox();
  if(h.lan){t+='<div class="msg">Your internet address could not be found, so only friends on the same network (same house) can join. For friends elsewhere you can use a free tool such as Tailscale or ZeroTier to link the computers, then invite as normal.</div>';}
  t+='<textarea id="mt" style="position:absolute;left:-9999px;top:0;width:10px;height:10px" tabindex="-1"></textarea>';
  t+='<div class="card"><h3>Players</h3><div class="pl"><span><b>'+esc(S.name||'You')+'</b> (host)</span><span class="ok">Here</span></div>';
@@ -1117,7 +1134,7 @@ function hostView(){
  t+='<div class="card"><h3>Table rules</h3><div class="st">Everyone plays the same rules: a discard can be claimed for a pung or kong (chows are built from your own tiles), and you win with any hand from the Players\' Companion.</div>'+
   '<div class="row"><label><input type="checkbox" id="aid" '+(h.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints on for everyone</label></div><small>You can change this at any time during the game from the Chat box.</small>'+
   '<div class="row"><label>Time to claim a discard: <select id="tm" onchange="net(\'timer\',this.value)">'+[[0,'No limit (wait for everyone)'],[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds']].map(function(o){return '<option value="'+o[0]+'"'+(h.timer==o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
- t+='<div class="row"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':'Deal the cards'))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>';
+ t=t.replace('@@DEALROW@@','<div class="row dealtop"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':'Deal the cards'))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>');
  return t;}
 function joinView(){
  var g=S.guest,t=head('Join a game','Use the invitation code your friend sent you.');

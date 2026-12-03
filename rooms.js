@@ -203,7 +203,7 @@
   let inviteEl = null, inviteRoom = "";
   const dropInvite = () => { if (inviteEl && inviteEl === bannerEl) MJ.bannerOff(); inviteEl = null; inviteRoom = ""; };
   F.checkInvites = () => {
-    if (R.host) { dropInvite(); return; }
+    if (R.host || Date.now() - (R.joinT || 0) < 120000) { dropInvite(); return; }     // hosting, or already on my way into a table
     let g = null; try { g = document.getElementById("game").contentWindow; } catch (e) {}
     if (g && g.S && g.S.online) { dropInvite(); return; }                     // already at a table: the invitation is out of date
     if (inviteEl && !(F.status.friends || []).some((s) => s.online && s.room === inviteRoom && s.free)) dropInvite();   // that table has gone or is full
@@ -212,7 +212,7 @@
       seenRooms.add(s.room);
       MJ.bannerOff();
       const join = el("button", { style: "background:#46d36b;border:0;border-radius:9px;padding:8px 14px;font-weight:700;color:#052", text: "Join", on: { click: () => {
-        MJ.bannerOff(); R.autoRoom = s.room; R.autoGo = true;
+        MJ.bannerOff(); R.joinT = Date.now(); R.autoRoom = s.room; R.autoGo = true;
         try { g.py_net("open"); g.py_net("join"); } catch (e) { MJ.say("Log in, choose Multiplayer, then Join a game: the code " + s.room + " is filled in."); }
       } } });
       const no = el("button", { style: "background:#3a2a52;border:0;border-radius:9px;padding:8px 12px;color:#f4ecd0", text: "Not now", on: { click: () => MJ.bannerOff() } });
@@ -223,6 +223,7 @@
       break;
     }
   };
+  setInterval(() => { if (!inviteEl) return; let g = null; try { g = document.getElementById("game").contentWindow; } catch (e) {} if (R.host || (g && g.S && g.S.online)) dropInvite(); }, 800);
   if (MJ.roomJoin) setTimeout(() => MJ.say("Room " + MJ.roomJoin + " is waiting for you. Log in, choose Multiplayer, then Join a game: the code is filled in for you."), 1200);
 
   // a friend link was opened:  #friend=ID~Name

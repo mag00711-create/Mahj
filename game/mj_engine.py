@@ -300,6 +300,8 @@ class Game:
         self.hand_no = 0
         self.names = ["You"] + self.rng.sample(NAMES_POOL, 3)
         self.faces = [self.rng.randrange(1, 10 ** 6) for _ in range(4)]
+        if getattr(io, "myface", 0):
+            self.faces[0] = io.myface
         self.bots = [None] + [Bot(self, i, skill) for i in (1, 2, 3)]
         self.humans = {0}                # seats played by people (online play adds more)
         self.over = True

@@ -1,7 +1,7 @@
 {
- "version": "2026-12-03.54",
+ "version": "2026-12-03.55",
  "date": "2026-12-03",
- "note": "Fixes: extra locked pairs, host screen flicker. New: Auto Mah Jong switch, tap-to-pick tiles, round Mah Jong button, avatar chat, sounds",
+ "note": "Phone: red/green hand boxes, message tabs and popup, jump buttons, avatar fixes; host Deal button at top",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -23,20 +23,20 @@
  ],
  "sha256": {
   "Trainer.py": "d73d199da15e5c06ab2121e184d9ff077ffc86900502c9f205c05a81e2130fcc",
-  "mj_app.py": "7af002be93bc3f455bee794cc46f104223b5986daafb6424b28ec544a82eee86",
-  "mj_engine.py": "047e277a089fbb554a6964edb3ed4f8ff70a4d95396011b9d75ba9966be4dfde",
-  "mj_page.py": "81dbbd85f742e07410d255d4c665161b12928b2b72cf459ac8426755fc5932c1",
+  "mj_app.py": "c8b9de5df0a845e823267bc4e223ed0308aa25535dfee01bd311d38c64edd534",
+  "mj_engine.py": "0fae199ce037640c3ad2b70512f4641996f0e83e0eb41239dc8b87508a981b47",
+  "mj_page.py": "11c063260dcb7348805fdcfc766d3c651e0567a62336496ffb72504d1431acb5",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",
-  "mj_tutor.py": "a3d9d074c28343d8349f9c3423f92b1207138fe9970f4ccaf75b6c18c76e51ee",
+  "mj_tutor.py": "c16ba1bd22db902b1afc1227ee878b1e3611750fc2e8bf902bc374e4083643df",
   "mj_book.py": "a5be73beda224ad30bb18a203e74784d8ec7a99b50e3b983b2ecfad2fd82c2ff",
   "mj_choose.py": "ac453ce145e403539aec4f4676eb2e4a765daf435fac46a090fe4938b4d7a4a9",
   "mj_learn.py": "e51ebcd8f192ce6eb9941c2f6f62d7cd630ea8b4b94b9c7abcbd041829489ebc",
   "mj_setup.py": "e5a0c64301a2e30f38225fa33587a8fde034868a0bcde9364eebfdfeb6d3b71f",
   "mj_deals.py": "d402c1dc59242ee8bbc2e1671ca2eabb77e100ff8bbb24834b4aa3e6d000448f",
   "mj_net.py": "747af247bf53a03d6afcc72142eac70e95aa611f66b9d0ffb9226248c1da467f",
-  "mj_online.py": "e8ec3b161dd94f53ba5ef3afc412281865d07e78362b626bb456f81b5e141434",
+  "mj_online.py": "355a9e68efa1f32de71e849b8daab67a8306c8c274044bf1bc3b2e131773340c",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
  }
