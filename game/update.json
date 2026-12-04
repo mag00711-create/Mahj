@@ -1,7 +1,7 @@
 {
- "version": "2026-12-04.56",
- "date": "2026-12-03",
- "note": "Phone: progress meter, sides-only opponent sets, Families button, soft zone colours, bottom bar sizes, less redrawing; laptop card clean-up; Best now jump fix",
+ "version": "2026-12-04.57",
+ "date": "2026-12-04",
+ "note": "Any hand can be played (Your choice card), opponent sets no longer shift the table, phone Hand finder edge fix, laptop hand description panel steady",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -22,10 +22,10 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "fc49ff199ca72db6f827d1fa05c88e598bc2658f997ac8c38671c92465947f2b",
-  "mj_app.py": "497d9c1258c6bc83e8ecfdf69dbc0a7310ff2f68e1a6f6afedbee4bc985c1d23",
+  "Trainer.py": "48bc7a6c5ca8a525b47147b3207fd33a458ce663af692f9e1dad4843a6a9e9a6",
+  "mj_app.py": "b3b87523712d31eda7b179e5616b3d1e2eb602cb44cffed53ffea2b1acab0798",
   "mj_engine.py": "0fae199ce037640c3ad2b70512f4641996f0e83e0eb41239dc8b87508a981b47",
-  "mj_page.py": "ef939daaeab22013eef7c0ffa896c06678ac01f75e5647efdab9148a4a37865e",
+  "mj_page.py": "4935e98d94ec9cdb7d26b7aa2f1d3af8b889e40a33e95055fd76d2203e83f34a",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",

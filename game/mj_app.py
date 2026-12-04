@@ -1805,6 +1805,7 @@ class App:
         res = a["res"]
         if not res or g.hand_no == 0 or a.get("hand_no") != g.hand_no:
             return
+        T.ensure_target(res)
         try:
             held = g.vec(0).astype(np.int16)
             T.JOKERS = g.jokers(0)

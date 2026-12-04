@@ -556,6 +556,24 @@ body.phone #phpos #phptxt{font-size:10px}
 body.phone #phpos button.jm{padding:0 6px !important;font-size:10.5px !important}
 /* phone: the My Record panel waits off-screen at the left edge; keep it fully invisible until it is opened so no corner of it can flicker into view */
 body.phone:not(.tbshow) #tb{visibility:hidden !important;transition:none !important}
+
+/* ===== build 17 ===== */
+/* opponents' shown sets never take layout space: phone and laptop */
+body.phone .opp .oset:not(.side){position:absolute;visibility:hidden}
+body:not(.phone) .opp{position:relative}
+body:not(.phone) .opp .osets{position:absolute;top:6px;bottom:6px;right:calc(var(--th) * .76 + 18px);margin:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:2px}
+body:not(.phone) .opp .oset{display:inline-flex;gap:1px}
+body:not(.phone) .opp .oset:not(.lap){position:absolute;visibility:hidden}
+body:not(.phone) .opp .oset.lap{position:static;visibility:visible}
+body:not(.phone) .opp .oset .t{--h:var(--oh,14px) !important}
+body:not(.phone) .opp .oset.ohid{display:none !important}
+body:not(.phone) .opp .oplus{position:absolute;right:calc(var(--th) * .76 + 18px);bottom:2px;font:700 10px system-ui,sans-serif;color:#ffd54a;background:#0009;padding:0 5px;border-radius:6px;z-index:3}
+body.phone #hfp{left:0 !important;right:0 !important;width:auto !important;max-width:none !important;box-sizing:border-box;overflow-x:hidden}
+body.phone #hfp > *{box-sizing:border-box;max-width:100%}
+/* laptop: the description is a floating panel, it takes no space, so the tiles never resize while you read it */
+body:not(.phone) #adv .hand,body:not(.phone) #catalog .hand{position:relative}
+body:not(.phone) #adv .hand.showinfo .desc2,body:not(.phone) #catalog .hand.showinfo .desc2{position:absolute !important;left:12px;right:12px;top:40px;margin:0 !important;flex-basis:auto !important;z-index:20;background:#2a1f3dF2;border:1px solid #6b5a8a;border-radius:8px;padding:8px 12px;box-shadow:0 6px 18px #000a;pointer-events:none}
+body:not(.phone) #adv .hand.showinfo .desc2,body:not(.phone) #catalog .hand.showinfo .desc2{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;height:auto !important;max-height:none !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -836,7 +854,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 16'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 17'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1167,6 +1185,39 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       else if (pl) { pl.remove(); }
     }
   }
+  /* laptop: the others' shown sets stack in the free space right of the name and wind label, left of the last-discard slot; never under the name, never changes the box height */
+  function fitOppLap() {
+    var ops = D.querySelectorAll('#opps .opp');
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], sets = op.querySelectorAll('.oset'), pl = op.querySelector('.oplus');
+      if (!sets.length) { if (pl) { pl.remove(); } continue; }
+      var os = op.querySelector('.osets'), nm = op.querySelector('.onm'), wd = op.querySelector('.wd'), sl = op.querySelector('.oslot');
+      if (!os || !nm) { continue; }
+      var ob = op.getBoundingClientRect(), left = 0, right = ob.right - 8, k, w;
+      try { var rg = D.createRange(); rg.selectNodeContents(nm); left = rg.getBoundingClientRect().right; } catch (e) { left = nm.getBoundingClientRect().left + 60; }
+      if (wd) { left = Math.max(left, wd.getBoundingClientRect().right); }
+      if (sl) { right = sl.getBoundingClientRect().left - 8; }
+      var wr = Math.max(0, right - left - 6), hr = op.clientHeight - 12, n = sets.length, cnt = [], mx = 0, shown = n;
+      for (k = 0; k < n; k++) { cnt.push(sets[k].querySelectorAll('.t').length); }
+      var h = 0;
+      while (shown > 0) {
+        mx = 0; for (k = 0; k < shown; k++) { mx = Math.max(mx, cnt[k]); }
+        h = Math.min(20, Math.floor((hr - 2 * (shown - 1)) / shown));
+        w = h * 0.74 * mx + (mx - 1);
+        if (h >= 9 && w <= wr) { break; }
+        if (h >= 9) { h = Math.floor((wr - (mx - 1)) / (0.74 * mx)); if (h >= 9) { break; } }
+        shown--;
+      }
+      for (k = 0; k < n; k++) {
+        var el = sets[k], vis = k < shown, cls = 'oset' + (el.classList.contains('cs') ? ' cs' : '') + (vis ? ' lap' : ' ohid');
+        if (el.className !== cls) { el.className = cls; }
+        if (vis) { el.style.setProperty('--oh', h + 'px'); }
+      }
+      var hid = n - shown;
+      if (hid) { if (!pl) { pl = D.createElement('span'); pl.className = 'oplus'; op.appendChild(pl); } var tx = '+' + hid + (hid > 1 ? ' sets' : ' set'); if (pl.textContent !== tx) { pl.textContent = tx; } }
+      else if (pl) { pl.remove(); }
+    }
+  }
   /* the two small switches under the red button, in line with the third player's name and wind */
   function smallSwitches() {
     var mx = $('mext'); if (!mx) { return; }
@@ -1255,7 +1306,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (cpOpen) { renderPanel(); }
     dmChips(u); dmToast(); workMeter();
     selRefresh(); friendScan();
-    gameExtras(); build12();
+    gameExtras(); build12(); if (!on) { fitOppLap(); }
     // the little i on each hand
     var hs = D.querySelectorAll('.hand:not([data-ib])');
     for (var h = 0; h < hs.length; h++) {

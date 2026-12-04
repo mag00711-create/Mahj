@@ -1249,6 +1249,22 @@ def evaluate(held, wind, hd, xd, won=(), k=40, banned=(), seen=None):
 
 
 LAST_RANK = {}
+LAST_FULL = []
+
+
+def ensure_target(res):
+    """If the hand you chose is not among the hands shown, put it first (marked "Your choice") so any hand can be played."""
+    res[:] = [r for r in res if not r.get("_extra")]
+    t = LIVE.get("target")
+    if t and not LIVE["strict"] and not any(r["name"] == t for r in res):
+        for r in LAST_FULL:
+            if r["name"] == t:
+                e = dict(r)
+                e["_extra"] = True
+                e.pop("group", None)
+                res.insert(0, e)
+                break
+    return res
 
 
 def advise(tiles, wind="E", draws=18, sims=3000, top=12, won=(), on_results=None, banned=(), seen=None):
@@ -1269,8 +1285,9 @@ def advise(tiles, wind="E", draws=18, sims=3000, top=12, won=(), on_results=None
     hd, xd = simulate(held, sims, draws, seen=seen)
     res = evaluate(held, wind_i, hd, xd, won=[w.strip().lower() for w in won], banned=banned, seen=seen)
     print(f"\nChance = share of {sims} random shuffles where you complete the hand within {draws} draws.\n")
-    global LAST_RANK
+    global LAST_RANK, LAST_FULL
     LAST_RANK = {r["name"]: (n, r["p"]) for n, r in enumerate(res, 1)}
+    LAST_FULL = list(res)
     if top >= len(HANDS):
         shown_res = list(res)
     else:
@@ -2191,7 +2208,7 @@ def advice_body(held, results, wind, height, total, ui=None):
             tag = f'<span class="besttag mjtag">&#127881; {label}</span>'
         elif ui.get("target") is not None and i - 1 == ui["target"]:
             card_cls = " best"
-            tag = '<span class="besttag">&#9733; Your hand</span>'
+            tag = '<span class="besttag">&#9733; Your choice</span>' if r.get("_extra") else '<span class="besttag">&#9733; Your hand</span>'
         elif i - 1 == (ui.get("auto") if ui.get("target") is not None else best_i):
             card_cls = "" if ui.get("target") is not None else " best"
             tag = '<span class="besttag aidx">&#9733; Best now</span>'
