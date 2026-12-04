@@ -2309,7 +2309,8 @@ def catalogue_html(height=40):
                 continue
             pic = hand_pic(i, height) or '<div class="desc">See the book for the picture of this hand.</div>'
             out.append(f'<div class="hand cat"><div class="head"><b>{escape(n)}</b> '
-                       f'<small>(p.{HANDS[i][1]})</small> {_pickbtn(n)}</div>{pic}</div>')
+                       f'<small>(p.{HANDS[i][1]})</small> {_pickbtn(n)}'
+                       + (f' <span class="desc2">{dhtml(HANDS[i][4])}</span>' if HANDS[i][4] else '') + f'</div>{pic}</div>')
     _PICS[key] = "".join(out)
     return _PICS[key]
 

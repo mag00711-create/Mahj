@@ -531,7 +531,7 @@ class App:
         lp = self.last_push
         self.push_bar(*(lp["bar"] or (None, False, "", False, False)), title=self.T.advice_title(self.wind_letter()))
         if lp["body"]:
-            self.web.evaluate("h=>{var a=document.getElementById('adv'); if(a){a.innerHTML=h;}}", lp["body"])
+            self.web.evaluate("h=>{var a=document.getElementById('adv'); if(a&&a.__h!==h){a.__h=h;a.innerHTML=h;}}", lp["body"])
         self.web.evaluate("t=>{var a=document.getElementById('advstat'); if(a){a.textContent=t;}}", lp["status"])
 
     def clear_bar(self, msg=""):
@@ -655,7 +655,7 @@ class App:
         self.snap_new = self.snapshot()
         self.job("new")
         if self.view == "game":
-            self.web.evaluate("h=>{var a=document.getElementById('advstat'); if(a){a.textContent='';} var d=document.getElementById('adv'); if(d){d.innerHTML=h;}}",
+            self.web.evaluate("h=>{var a=document.getElementById('advstat'); if(a){a.textContent='';} var d=document.getElementById('adv'); if(d&&d.__h!==h){d.__h=h;d.innerHTML=h;}}",
                               mj_page.LOADING_HTML)
             self.push_bar(None, False, "", False, False, title=T.advice_title(self.wind_letter()))
         self.phase = "play"
@@ -1883,7 +1883,7 @@ class App:
             a["best"], a["win"] = ui["best"], ui["win"]
             self.last_push.update(body=body, bar=(inner, flash, fish, on, mj))
             if self.view == "game" and not getattr(self, 'bar_off', False):
-                self.web.evaluate("h=>{var a=document.getElementById('adv'); if(a){a.innerHTML=h;}}", body)
+                self.web.evaluate("h=>{var a=document.getElementById('adv'); if(a&&a.__h!==h){a.__h=h;a.innerHTML=h;}}", body)
                 self.push_bar(inner, flash, fish, on, mj, title=T.advice_title(a["wind"]))
                 self.emit()
         except Exception as ex:

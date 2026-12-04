@@ -739,7 +739,7 @@ function toggleOpen(p,e){if(e){e.stopPropagation();}OPEN=(OPEN===p)?-1:p;renderO
 function renderOpps(){var h=[1,2,3].map(oppHtml).join('');
  if(OPEN===0){h+='<div class="dlp" style="left:50%;transform:translateX(-50%);top:70px" onclick="event.stopPropagation()"><h4>YOUR DISCARDS ('+S.disc[0].length+')</h4><div class="tl">'+
   (S.disc[0].length?srt(S.disc[0]).map(function(d){return tl(d[0],0,d[1]?'gone':'');}).join(''):'<span style="color:#9fb3a5">Nothing thrown yet</span>')+'</div></div>';}
- $('opps').innerHTML=h;}
+ if(window.__oppH!==h){window.__oppH=h;$('opps').innerHTML=h;}}
 function renderMid(){
  var ti=$('tbinfo');
  if(ti){ti.innerHTML='<span class="ci"><small>HAND</small><b>'+S.hand_no+'</b></span>';}
@@ -747,7 +747,7 @@ function renderMid(){
  var mood=(S.result&&S.result.kind==='win')?(S.result.winner===0?'win':'sad'):'';
  var av=$('meav');if(av){av.innerHTML=face(S.faces[0],mood);av.className=(S.phase==='play'&&S.turn===0&&!S.paused)?'turn':'';}
  var mn=$('mename');if(mn){mn.innerHTML=esc(S.me||'You')+'<br><span style="font-size:11px;color:#9fd3a8">'+WINDN[S.winds[0]]+(S.dealer===0?' (dealer)':'')+'</span>'+seatTag(0);}
- var tm=$('turnmsg');if(tm){tm.textContent=S.auto?'Autoplay is on:\nthe computer is\nplaying for you.':'Click tiles to pick them.\nRight\u2011click discards,\nclick and hold locks.';tm.classList.toggle('yturn',!!(S.phase==='play'&&S.canDiscard&&!(S.swap&&S.swap.pick)));}
+ var tm=$('turnmsg');if(tm){var tmt=S.auto?'Autoplay is on:\nthe computer is\nplaying for you.':'Click tiles to pick them.\nRight\u2011click discards,\nclick and hold locks.';if(tm.textContent!==tmt){tm.textContent=tmt;}tm.classList.toggle('yturn',!!(S.phase==='play'&&S.canDiscard&&!(S.swap&&S.swap.pick)));}
  var mb2=$('mebox');if(mb2){mb2.classList.toggle('turn',S.phase==='play'&&S.turn===0&&!S.paused);}
  var mb=$('tbmj');if(mb){mb.classList.toggle('pulse',!!S.canwin);}if(S.canwin&&S.opts.automj&&!window.AMJ&&!S.auto){window.AMJ=setTimeout(function(){window.AMJ=0;if(S&&S.canwin&&S.opts.automj&&window.py_mahjong){window.py_mahjong();}},1100);}var mbk=$('mjblock');if(mbk){mbk.classList.toggle('pulse',!!S.canwin);}
  $('felt').className=SLIM?'slim':'';

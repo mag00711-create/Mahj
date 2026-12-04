@@ -1,7 +1,7 @@
 {
- "version": "2026-12-03.55",
+ "version": "2026-12-04.56",
  "date": "2026-12-03",
- "note": "Phone: red/green hand boxes, message tabs and popup, jump buttons, avatar fixes; host Deal button at top",
+ "note": "Phone: progress meter, sides-only opponent sets, Families button, soft zone colours, bottom bar sizes, less redrawing; laptop card clean-up; Best now jump fix",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -22,10 +22,10 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "d73d199da15e5c06ab2121e184d9ff077ffc86900502c9f205c05a81e2130fcc",
-  "mj_app.py": "c8b9de5df0a845e823267bc4e223ed0308aa25535dfee01bd311d38c64edd534",
+  "Trainer.py": "fc49ff199ca72db6f827d1fa05c88e598bc2658f997ac8c38671c92465947f2b",
+  "mj_app.py": "497d9c1258c6bc83e8ecfdf69dbc0a7310ff2f68e1a6f6afedbee4bc985c1d23",
   "mj_engine.py": "0fae199ce037640c3ad2b70512f4641996f0e83e0eb41239dc8b87508a981b47",
-  "mj_page.py": "11c063260dcb7348805fdcfc766d3c651e0567a62336496ffb72504d1431acb5",
+  "mj_page.py": "ef939daaeab22013eef7c0ffa896c06678ac01f75e5647efdab9148a4a37865e",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",
