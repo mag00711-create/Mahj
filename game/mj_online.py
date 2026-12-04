@@ -1153,7 +1153,7 @@ function joinView(){
  t+='<div class="row"><button class="sm" onclick="net(\'leave\')">Cancel</button></div></div>';
  return t;}
 function chooseView(){
- return head('Play online with friends','Up to 4 people. Everyone needs the same version of the game (this one is '+esc(S.ver)+').')+nameBox()+
+ return head('Play online with up to 4 friends','')+nameBox()+
  '<div class="card"><div class="row"><button class="big" onclick="net(\'name\',$(\'nm\').value);net(\'host\')">Host a game</button><button class="big" style="background:#ffd54a;border-color:#ffe48a" onclick="net(\'name\',$(\'nm\').value);net(\'join\')">Join a game</button></div>'+
  '<small>Hosting: your computer runs the table. Joining: paste the invitation code a friend sent you.</small></div><div class="row"><button class="lnk" onclick="net(\'back\')">Back to the game screen</button></div>';}
 var PRESS=0,DEALT=0;document.addEventListener('pointerdown',function(){PRESS=Date.now();},true);['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){setTimeout(function(){PRESS=0;},150);},true);});

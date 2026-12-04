@@ -574,6 +574,27 @@ body.phone #hfp > *{box-sizing:border-box;max-width:100%}
 body:not(.phone) #adv .hand,body:not(.phone) #catalog .hand{position:relative}
 body:not(.phone) #adv .hand.showinfo .desc2,body:not(.phone) #catalog .hand.showinfo .desc2{position:absolute !important;left:12px;right:12px;top:40px;margin:0 !important;flex-basis:auto !important;z-index:20;background:#2a1f3dF2;border:1px solid #6b5a8a;border-radius:8px;padding:8px 12px;box-shadow:0 6px 18px #000a;pointer-events:none}
 body:not(.phone) #adv .hand.showinfo .desc2,body:not(.phone) #catalog .hand.showinfo .desc2{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;height:auto !important;max-height:none !important}
+
+/* ===== build 18 ===== */
+/* bottom bar: Menu | Lobby | (All) | Book ........ Hints | friends */
+#phbk{display:none;position:fixed;bottom:6px;z-index:260;height:26px;width:50px;padding:0;border-radius:13px;background:#3a2a52;border:1px solid #8a6fb0;color:#f4ecd0;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px #0007}
+body.phone.ingame #phbk{display:block}
+body.phone #phmenu{left:8px !important;width:46px !important}
+body.phone #phlb{left:58px !important;width:56px !important}
+body.phone #phgc{left:118px !important;min-width:48px !important;width:48px !important;padding:0 !important}
+body.phone #phbk{left:118px}
+body.phone.online #phbk{left:170px}
+body.phone #phht{right:58px !important;width:70px !important}
+body.phone #phfr{right:8px !important;width:46px !important}
+
+/* phone card: no "Your hand" star tag, no tiles-needed counts; the info text takes the freed row */
+body.phone #adv .hand .besttag:not(.mjtag),body.phone .hand .tn{display:none !important}
+body.phone .hand.showinfo .desc2{display:block !important;flex-basis:100%;width:100%;font-size:12px;margin-top:2px;color:#e8dcc0}
+/* my Dealer label sits clear of the yellow border */
+body.phone #mebox .mtop{grid-template-columns:14px var(--av,52px) 20px !important}
+#phwr{margin-left:6px}
+/* opponents' fishing pill */
+body.phone .opp .wd.fs{background:#000 !important;color:#ff5252 !important;border-color:#ff5252 !important;white-space:nowrap;width:auto !important;max-width:none !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -656,7 +677,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var sc = $('sidecol'), x = D.createElement('div'); x.id = 'phextra';
     x.innerHTML = '<h4>MORE</h4>';
     x.appendChild(menuBtn('My record', function () { if (window.__tbShow) { window.__tbShow(); } }));
-    x.appendChild(menuBtn('Hand finder', function () { var t = $('hftab'); if (t) { t.click(); } }));
+    x.appendChild(menuBtn('Book', function () { var t = $('hftab'); if (t) { t.click(); } }));
     x.appendChild(menuBtn('Game help', function () { if (window.openGuide) { window.openGuide('use'); } }));
     var bb = menuBtn(BIG ? 'Tiles: large' : 'Tiles: normal', function () {
       BIG = !BIG; store('mjphone.big', BIG ? '1' : '0'); bb.textContent = BIG ? 'Tiles: large' : 'Tiles: normal'; sizeTiles(); }, true);
@@ -695,11 +716,11 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   var advBusy = false;
   function keepCard() {                              // the list is rebuilt after every turn: stay on the same hand
     if (!on || advBusy || Date.now() < holdUntil) { return; }
-    var hl = D.querySelector('#adv .handlist'); if (!hl || !cur) { updatePos(); return; }
+    var hl = listEl(); if (!hl || !cur) { updatePos(); return; }
     var c = cardInfo(); if (c && nameOf(c.cards[c.i]) === cur) { updatePos(); return; }
     var cards = hl.querySelectorAll('.hand');
     for (var i = 0; i < cards.length; i++) {
-      if (nameOf(cards[i]) === cur) { advBusy = true; hl.style.scrollSnapType = 'none'; hl.scrollLeft = i * (hl.clientWidth + 10); hl.style.scrollSnapType = ''; advBusy = false; break; }
+      if (nameOf(cards[i]) === cur) { advBusy = true; hl.style.scrollSnapType = 'none'; hl.scrollLeft = i * (c ? c.st : hl.clientWidth + 10); hl.style.scrollSnapType = ''; advBusy = false; break; }
     }
     updatePos();
   }
@@ -854,7 +875,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 17'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 18'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -986,7 +1007,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   /* the hand named in the Best now box is not always the first card: use its own index */
   function bestCard(c) {
     var m = D.querySelector('#best [data-i]');
-    if (m) { var k = m.getAttribute('data-i'); for (var i = 0; i < c.cards.length; i++) { if (c.cards[i].getAttribute('data-idx') === k) { return c.cards[i]; } } }
+    if (m) { var k = m.getAttribute('data-b') || m.getAttribute('data-i'); for (var i = 0; i < c.cards.length; i++) { if (c.cards[i].getAttribute('data-idx') === k) { return c.cards[i]; } } }
     return c.cards[0];
   }
   function jumpBest() {
@@ -1278,9 +1299,21 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   function lobbyPill() {
     var b = $('phlb');
     if (!b) { b = D.createElement('button'); b.id = 'phlb'; b.textContent = 'Lobby'; b.setAttribute('aria-label', 'Multiplayer lobby'); b.onclick = lobbyGo; D.body.appendChild(b); }
+    var bk = $('phbk');
+    if (!bk) { bk = D.createElement('button'); bk.id = 'phbk'; bk.textContent = 'Book'; bk.setAttribute('aria-label', 'Open the book of hands'); bk.onclick = function () { var t = $('hftab'); if (t) { t.click(); } }; D.body.appendChild(bk); }
   }
   function build12() { if (!on) { return; } windLabels(); fitOppSets(); smallSwitches(); hintsPill(); lobbyPill(); fitTray(); }
 
+  /* full screen on a phone: the browser leaves the page scrolled and the height stale, which cut off the top of the table; put it back */
+  function fsFix() {
+    var n = 0, go = function () {
+      try { window.scrollTo(0, 0); D.documentElement.scrollTop = 0; D.body.scrollTop = 0; if (window.parent && window.parent !== window) { window.parent.scrollTo(0, 0); } } catch (e) {}
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      if (++n < 6) { setTimeout(go, 250); }
+    };
+    go();
+  }
+  try { D.addEventListener('fullscreenchange', fsFix); window.addEventListener('resize', function () { if (on && !(window.innerHeight < 100)) { clearTimeout(fsFix.t); fsFix.t = setTimeout(function () { if (window.scrollY > 0 && !(D.activeElement && /INPUT|TEXTAREA/.test(D.activeElement.tagName))) { window.scrollTo(0, 0); } }, 300); } }); } catch (e) {}
   function seatOf(name) { for (var p = 1; p < 4; p++) { if (S.names[p] === name) { return p; } } return -1; }
   function decorate() {
     if (!window.S || !S.names) { return; }
@@ -1473,7 +1506,12 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   };
 
   /* Best box / carousel: jump to the hand I am playing, or to the suggested one */
-  function myCard() { var b = D.querySelector('#adv .handlist .hand .pickbtn.on, #catalog .hand .pickbtn.on'); return b ? b.closest('.hand') : null; }
+  function myCard() {
+    var hl = listEl(); if (!hl) { return null; }
+    var b = hl.querySelector('.hand .pickbtn.on');
+    if (!b && window.S && S.playing && S.playing.n) { var all = hl.querySelectorAll('.hand .pickbtn'); for (var i = 0; i < all.length; i++) { if (all[i].getAttribute('data-n') === S.playing.n) { b = all[i]; break; } } }
+    return b ? b.closest('.hand') : null;
+  }
   function jumpCard(card) {
     var c = cardInfo(); if (!c || !card) { return; }
     var idx = Array.prototype.indexOf.call(c.cards, card); if (idx < 0) { return; }

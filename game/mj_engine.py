@@ -722,6 +722,7 @@ class Bot:
         self.rows = None
         self.turns = 0
         self.warm = False
+        self.away = None
         self.rng = random.Random(self.g.rng.random())
         self.np_rng = np.random.default_rng(self.rng.randrange(2 ** 31))
 
@@ -774,6 +775,7 @@ class Bot:
             return self.rng.choice(real)
         h8 = np.clip(h, 0, 4).astype(np.int8)
         d0 = np.maximum(np.maximum(R - h8[None, :], 0).sum(axis=1) - g.jokers(p), 0)
+        self.away = int(d0.min())
         ge = (R >= h8[None, :]).astype(np.int16)         # discarding t costs a tile on rows that need all of it
         dd = d0[:, None] + ge
         cost = dd.min(axis=0).astype(np.float64)

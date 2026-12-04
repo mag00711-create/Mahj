@@ -1,7 +1,7 @@
 {
- "version": "2026-12-04.57",
+ "version": "2026-12-04.58",
  "date": "2026-12-04",
- "note": "Any hand can be played (Your choice card), opponent sets no longer shift the table, phone Hand finder edge fix, laptop hand description panel steady",
+ "note": "Book button, tidier phone cards, Mine/Best fixes, opponent Fishing pills, lobby heading, full-screen fix",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -22,10 +22,10 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "48bc7a6c5ca8a525b47147b3207fd33a458ce663af692f9e1dad4843a6a9e9a6",
-  "mj_app.py": "b3b87523712d31eda7b179e5616b3d1e2eb602cb44cffed53ffea2b1acab0798",
-  "mj_engine.py": "0fae199ce037640c3ad2b70512f4641996f0e83e0eb41239dc8b87508a981b47",
-  "mj_page.py": "4935e98d94ec9cdb7d26b7aa2f1d3af8b889e40a33e95055fd76d2203e83f34a",
+  "Trainer.py": "acfcd57b67eb9036b3e4a854c0c5f9230fa53488a23fbe79ac6a3ee69997eef7",
+  "mj_app.py": "d2dcf6680b44928894c1577a0c9ffa3040d2b0ae8287e314d991355256fe1c28",
+  "mj_engine.py": "74f3aa9ff9abe8067f5cde4353b2b6f733b4fc5cbd880ca298e7278705554bec",
+  "mj_page.py": "74c852c5b15ff9ae4d69e11f9aa0a637ad9244f8ec9e192ee668312eb4a137c2",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",
@@ -36,7 +36,7 @@
   "mj_setup.py": "e5a0c64301a2e30f38225fa33587a8fde034868a0bcde9364eebfdfeb6d3b71f",
   "mj_deals.py": "d402c1dc59242ee8bbc2e1671ca2eabb77e100ff8bbb24834b4aa3e6d000448f",
   "mj_net.py": "747af247bf53a03d6afcc72142eac70e95aa611f66b9d0ffb9226248c1da467f",
-  "mj_online.py": "355a9e68efa1f32de71e849b8daab67a8306c8c274044bf1bc3b2e131773340c",
+  "mj_online.py": "a44c7316e6aa57069534efdfde22150df22cf8d4d59874f43055c840349c9c46",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
  }

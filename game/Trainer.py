@@ -1555,7 +1555,7 @@ kbd{background:#2b3d31;border:1px solid #4d6a57;border-radius:5px;padding:1px 7p
 <li><b>Sort tiles auto</b> and <b>Locked sets auto</b> are two small switches under the green block (right), on or off with hints on or off. The first keeps your tiles in order; the second locks finished sets for you.</li>
 <li><b>The green MAH JONG! block</b> (right) is one big button. Its small prompt reminds you: right-click a tile to discard, left-click and hold to lock. During Autoplay the prompt says so instead.</li>
 <li><b>The meter</b> (its own box at the far left, with hints on) shows when the game is busy. At the start of a hand it reads <b>FINDING HANDS</b> while it works out your recommended hands: the bars light red, then orange, then yellow, and the top bar stays dark until the hands are on screen. Then the yellow clears and the green bar flashes: the game is ready. After that it reads <b>CHECKING LOCKS</b> and runs again after each draw, with one green blink when finished. You may start playing at any time while it runs, but locked sets and the orange outlines are only trustworthy once it has finished. If it waits a long time, a single red light sweeps back and forth along the meter (like Knight Rider) and the label changes to <b>THINKING</b>, so you can see it is still working. When it has finished, the green light flashes three times and the label reads <b>DONE</b>; then the meter starts again from red as CHECKING LOCKS. When a game ends, the Best now box and the fishing box are cleared at once, and the next deal shows "Working out the best hands..." until the new hands arrive. On a slower computer it simply takes longer.</li>
-<li><b>Redeal</b> (bottom of the right-hand button column, with an "Are you sure?" step) throws this hand in and deals fresh tiles to everyone. To pick another hand, use the <b>Hand finder</b> tab on the right edge.</li>
+<li><b>Redeal</b> (bottom of the right-hand button column, with an "Are you sure?" step) throws this hand in and deals fresh tiles to everyone. To pick another hand, use the <b>Book</b> tab on the right edge.</li>
 <li>Once you choose a hand (<b>Play this hand</b> or <b>Swap to this hand</b>) the page scrolls straight to that hand, directly under the Jump bar, and stays there until you scroll yourself (mouse wheel, scroll bar or the up and down buttons). With hints on you can also click the hand name in your top-left box to jump back to it. With hints off there is no extra picture: the hand's own card in the list is your reference, marked <b>My hand</b>.</li>
 </ul>
 
@@ -1568,10 +1568,10 @@ kbd{background:#2b3d31;border:1px solid #4d6a57;border-radius:5px;padding:1px 7p
 <li><b>Hints</b> turns the hints on or off (the same switch as in the menu).</li>
 <li><b>&#9974;</b> full screen on or off. <b>&#9660;</b> jumps down to the Pung hands. <b>&#9650;</b> goes back to the table.</li>
 <li><b>&#9776;</b> opens the menu (or press <kbd>M</kbd>).</li>
-<li><b>Redeal</b> throws this hand in and deals fresh tiles to everyone. It asks "Are you sure?" first. To pick a different hand, use the <b>Hand finder</b> tab.</li>
+<li><b>Redeal</b> throws this hand in and deals fresh tiles to everyone. It asks "Are you sure?" first. To pick a different hand, use the <b>Book</b> tab.</li>
 <li><b>Autoplay</b> lets the computer play your seat so you can watch and learn. With hints on it waits until the recommended hands are shown, chooses the best one and plays it. If a tile that hand needs has all gone, it switches to a hand that can still be finished, and it waits for each check of the locks to finish before it draws or throws. Then starts the next game by itself, with no goulash, until you press it again. Its games are not added to your record. It is for single-player games only.</li>
 </ul>
-<p>Two tabs sit on the screen edges. <b>My Record</b> (left) opens when you hover over it: your win rate, the hand number and your session wins. <b>Hand finder</b> (right) also opens on hover; see <i>Choosing and playing a hand</i>. Each closes when the mouse leaves it.</p>
+<p>Two tabs sit on the screen edges. <b>My Record</b> (left) opens when you hover over it: your win rate, the hand number and your session wins. <b>Book</b> (right) also opens on hover; see <i>Choosing and playing a hand</i>. Each closes when the mouse leaves it.</p>
 
 <h2>Hints</h2>
 <ul>
@@ -1588,7 +1588,7 @@ kbd{background:#2b3d31;border:1px solid #4d6a57;border-radius:5px;padding:1px 7p
 <li>Below the table is the list of hands. With hints on each card shows <b>Finished hand</b> (a green line under a tile means you hold it, red means you need it), <b>Keep</b>, <b>Need</b> (red outline) and <b>Discard</b> (orange dashed). With hints off each card is just a picture of the finished hand.</li>
 <li><b>Play this hand</b> tells the game which hand you are going for. It then follows your choice: the top-left boxes, the discard outlines, Auto lock and the sort order.</li>
 <li>The <b>Jump to</b> buttons (Runs, Chows, Pairs, Winds and so on) take you straight to a family of hands.</li>
-<li><b>Hand finder</b> (right-edge tab) shows each family with a small picture, what to look for, and the five-second routine for picking a family: count winds and dragons, count pairs, find your busiest suit, count runs of three. Click a family to jump to its hands.</li>
+<li><b>Book</b> (right-edge tab) shows each family with a small picture, what to look for, and the five-second routine for picking a family: count winds and dragons, count pairs, find your busiest suit, count runs of three. Click a family to jump to its hands.</li>
 <li>For a printable one-page version, open <b>Learn Mah Jong &rarr; Family card (print)</b>.</li>
 </ul>
 
@@ -2081,7 +2081,8 @@ def best_parts(results, ui):
         return (f'<small class="bfin" data-i="{i}">BEST NOW &middot; finished</small>'
                 f'<div class="bb"><span><b>#{i + 1}</b> {escape(results[i]["name"])}</span></div>')
     lab = "YOUR HAND" if ui.get("target") is not None else "BEST NOW"
-    return (f'<small data-i="{i}">{lab} &middot; {n} tile{"s" if n != 1 else ""} away</small>'
+    ab = ui.get("auto")
+    return (f'<small data-i="{i}" data-b="{ab if ab is not None else i}">{lab} &middot; {n} tile{"s" if n != 1 else ""} away</small>'
             f'<div class="bb"><span><b>#{i + 1}</b> {escape(results[i]["name"])}</span></div>')
 
 
@@ -2249,7 +2250,7 @@ def advice_body(held, results, wind, height, total, ui=None):
         parts.append(
             f'<div class="hand{card_cls}" data-idx="{i-1}"><div class="head">{i}. <b>{escape(r["name"])}</b> {pickbtn} '
             f'<small>(p.{r["page"]}){note}</small> <span class="aidx">&nbsp; chance <b>{r["p"] * 100:.1f}%</b> '
-            f'<small>&middot; {len(need_codes)} tile{"" if len(need_codes) == 1 else "s"} still needed &middot; '
+            f'<small class="tn">&middot; {len(need_codes)} tile{"" if len(need_codes) == 1 else "s"} still needed &middot; '
             f'{marks.count("have")} of {len(order)} held</small></span>'
             + tag + (f' <span class="desc2">{dhtml(r["desc"])}</span>' if r.get("desc") else "") + '</div>'
             + warn + '<div class="flow">'
@@ -2394,7 +2395,7 @@ def handfinder_html(height=26):
                         f'{hand_pic(i, height)}</div>')
         details.append(f'<div class="hfd" id="hfd_{f[0]}" style="display:none"><a class="hfback" onclick="hfOpen(\'\')">&larr; All families</a>'
                        f'<h3>{escape(f[1])} <small>({escape(f[2])})</small></h3><div class="hfl">{escape(f[3])}</div>{"".join(rows)}</div>')
-    html = (f'<div class="hfhead"><b>Hand finder</b><button class="hfx" onclick="hfClose()" title="Close">&#10005;</button></div>'
+    html = (f'<div class="hfhead"><b>Book</b><button class="hfx" onclick="hfClose()" title="Close">&#10005;</button></div>'
             f'<div id="hfmain"><div class="hfr"><b>The five-second routine</b>{ROUTINE}</div>'
             f'<div class="hfg">{"".join(cards)}</div></div>{"".join(details)}')
     _PICS[key] = html
