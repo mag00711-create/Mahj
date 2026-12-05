@@ -629,6 +629,14 @@ body.phone .opp .fc > :not(.dmenv){border-radius:50%;overflow:hidden;clip-path:c
 #phabout th{color:#e8c66a;text-align:left;padding:3px 6px;border-bottom:1px solid #6b5a8a;white-space:nowrap}#phabout td{padding:3px 6px;border-bottom:1px solid #3a2a52;vertical-align:top}
 #phabout tr.ev td{border-bottom:1px solid #6b5a8a;font-size:11px;opacity:.9}#phabout summary{cursor:pointer;color:#9fd3a8}
 #phabout td,#phabout th{padding:3px 4px}
+
+/* build 22: one tidy line on the phone card: (i)  Name p.15  [My hand] */
+body.phone #adv .hand .head,body.phone #catalog .hand.cat .head{display:flex;flex-wrap:nowrap;align-items:center;gap:0 6px;margin-bottom:4px !important}
+body.phone .hand .head .hn,body.phone .hand .head .pb{display:none}
+body.phone .hand .head #phinfo{order:-1;margin:0 2px 0 0;flex:none}
+body.phone .hand .head > b{order:0;min-width:0;white-space:nowrap}
+body.phone .hand .head .pgn{order:1;color:#ffd54a;font-size:inherit;font-weight:700;margin-left:-2px;white-space:nowrap;flex:none}
+body.phone .hand .head .pickbtn{order:2;margin-left:auto;flex:none;white-space:nowrap}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -910,7 +918,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 21'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 22'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1173,7 +1181,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 21</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 22</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };

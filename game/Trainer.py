@@ -2251,8 +2251,8 @@ def advice_body(held, results, wind, height, total, ui=None):
                 warn = (f'<div class="mywarn">&#9888; {short} of the tiles this hand still needs {"is" if short == 1 else "are"} already gone, '
                         + tail + '</div>')
         parts.append(
-            f'<div class="hand{card_cls}" data-idx="{i-1}"><div class="head">{i}. <b>{escape(r["name"])}</b> {pickbtn} '
-            f'<small>(p.{r["page"]}){note}</small> <span class="aidx">&nbsp; chance <b>{r["p"] * 100:.1f}%</b> '
+            f'<div class="hand{card_cls}" data-idx="{i-1}"><div class="head"><span class="hn">{i}. </span><b>{escape(r["name"])}</b> {pickbtn} '
+            f'<small class="pgn"><span class="pb">(</span>p.{r["page"]}<span class="pb">)</span>{note}</small> <span class="aidx">&nbsp; chance <b>{r["p"] * 100:.1f}%</b> '
             f'<small class="tn">&middot; {len(need_codes)} tile{"" if len(need_codes) == 1 else "s"} still needed &middot; '
             f'{marks.count("have")} of {len(order)} held</small></span>'
             + tag + (f' <span class="desc2">{dhtml(r["desc"])}</span>' if r.get("desc") else "") + '</div>'
@@ -2330,7 +2330,7 @@ def catalogue_html(height=40):
                 continue
             pic = hand_pic(i, height) or '<div class="desc">See the book for the picture of this hand.</div>'
             out.append(f'<div class="hand cat"><div class="head"><b>{escape(n)}</b> '
-                       f'<small>(p.{HANDS[i][1]})</small> {_pickbtn(n)}'
+                       f'<small class="pgn"><span class="pb">(</span>p.{HANDS[i][1]}<span class="pb">)</span></small> {_pickbtn(n)}'
                        + (f' <span class="desc2">{dhtml(HANDS[i][4])}</span>' if HANDS[i][4] else '') + f'</div>{pic}</div>')
     _PICS[key] = "".join(out)
     return _PICS[key]

@@ -1,7 +1,7 @@
 {
- "version": "2026-12-05.61",
+ "version": "2026-12-05.62",
  "date": "2026-12-05",
- "note": "Full-screen top fix, hand info button beside page number",
+ "note": "Phone hand card header on one line",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -22,7 +22,7 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "7b30536e1bd6694d17952f2bbc4439cb46101a7a8d13bc55202884a00ba2d600",
+  "Trainer.py": "68cf1fbf6106cae4ebd763a53a6a5ac42e87fc21752d04ffc87e74922569f267",
   "mj_app.py": "6ef27a04796138de284d47fb47fe7e11defd8b40902a84ce0ade2e1cc4c7973c",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
   "mj_page.py": "22b1aa9d953d3829ce8c412b46aa50e2c7f7b66364436827597e1c633dcf7f30",
