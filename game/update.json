@@ -1,7 +1,7 @@
 {
- "version": "2026-12-05.63",
+ "version": "2026-12-05.64",
  "date": "2026-12-05",
- "note": "Locked box groups, phone sideways tile moving, full screen gap",
+ "note": "Friends screen with messages (held for offline friends), phone top tidy",
  "files": [
   "Trainer.py",
   "mj_app.py",

@@ -19,6 +19,7 @@
     const full = !!document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     return full ? g : 0;
   }
+  function MJ_isFull() { try { return !!document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } }
   let probe = null;
   function safeTop() {
     try {
@@ -31,7 +32,7 @@
     const vw = Math.round(vv ? vv.width : window.innerWidth), vh = Math.round(vv ? vv.height : window.innerHeight);
     const phone = vw <= PHONE_MAX;
     const s = phone ? 1 : Math.min(1, vw / DW);  // a wider small screen (a phone held sideways): scale the desktop layout by width
-    const top = phone ? safeTop() + gapNow() : 0;           // full screen on a phone: the status bar / camera cut-out is drawn over the page
+    const top = phone && MJ_isFull() ? safeTop() + gapNow() : 0;     // only in full screen / installed app; in a normal browser tab nothing is hidden           // full screen on a phone: the status bar / camera cut-out is drawn over the page
     stage.style.top = top + "px";
     stage.style.width = Math.ceil(vw / s) + "px";
     stage.style.height = Math.ceil((vh - top) / s) + "px";

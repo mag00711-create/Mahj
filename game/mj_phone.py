@@ -646,6 +646,10 @@ body.phone .hand .finrow{gap:4px 4px !important}
 #phabout.phgap .abr b{min-width:70px;text-align:center;align-self:center;color:#ffd54a}
 body.phone .tgrp{outline-offset:1px}
 #phabout.phgap::before{content:"";position:fixed;left:0;right:0;top:0;height:3px;background:#ff4fd8}
+
+/* build 24: the top box sits almost on the top edge, so the carousel card below has room without a scroll bar */
+body.phone #felt{padding-top:1px !important}
+#phfr .fre{position:absolute;top:-9px;right:-3px;font-size:14px;line-height:1;color:#ffd54a;background:#0a2c1e;border:1px solid #4d6a57;border-radius:8px;padding:1px 3px;animation:dmfl 1.1s infinite}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -950,7 +954,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 23'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 24'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1149,6 +1153,15 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   /* ---------- who is who, avatars that flash, chat on the avatars ---------- */
   var GC = null, rd = {}, cpTarget = '', cpOpen = false, base = false;
   function ME() { return (window.S && S.me) || ''; }
+  /* a flashing envelope on the Friends button while a friend's message is waiting */
+  function unreadMark() {
+    var fr = $('phfr'); if (!fr) { return; }
+    var u = 0; try { u = parent.MJ.unread(); } catch (e) {}
+    var has = !!fr.querySelector('.fre');
+    if (u && !has) { var s = D.createElement('span'); s.className = 'fre'; s.textContent = '\u2709'; fr.appendChild(s); }
+    else if (!u && has) { fr.querySelector('.fre').remove(); }
+  }
+  setInterval(function () { if (on) { unreadMark(); } }, 3000);
   function FR() { try { return parent.MJ && parent.MJ.friends; } catch (e) { return null; } }
   function friendsOn() {
     var o = {}, n = 0;
@@ -1213,7 +1226,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 23</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 24</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1489,6 +1502,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (gc && !gc.parentNode) { D.body.appendChild(gc); }
     if (gc) { var g = u[''] || 0, gn = gc.querySelector('.cn'); gc.classList.toggle('fl', g > 0); if (g) { if (!gn) { gn = D.createElement('span'); gn.className = 'cn'; gc.appendChild(gn); } if (gn.textContent !== String(g)) { gn.textContent = g; } } else if (gn) { gn.remove(); } }
     var fr = $('phfr'); if (fr && fr.getAttribute('data-n') !== String(fo.n)) { fr.setAttribute('data-n', fo.n); fr.innerHTML = '👥 <b>' + fo.n + '</b>'; }
+    unreadMark();
     var av = $('meav'); if (av) { av.classList.toggle('thinking', D.body.classList.contains('thinking')); }
     if (cpOpen) { renderPanel(); }
     dmChips(u); dmToast(); workMeter();
@@ -1725,6 +1739,9 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     }
     var ht = pth; R.style.setProperty('--hth', ht + 'px');
     while (ht > 14 && lines() > 2) { ht -= 1; R.style.setProperty('--hth', ht + 'px'); }
+    /* if a card only just overflows (a thin scroll bar), shave the tiles a little so the whole card shows */
+    function over() { var m = 0; for (var q = 0; q < c.cards.length; q++) { var o = c.cards[q].scrollHeight - c.cards[q].clientHeight; if (o > m) { m = o; } } return m; }
+    var guard = 0; while (guard++ < 14 && ht > 20 && over() > 0 && over() <= 36) { ht -= 1; R.style.setProperty('--hth', ht + 'px'); }
     R.setAttribute('data-ht', ht);
   }
   var origUpdate = updatePos;
