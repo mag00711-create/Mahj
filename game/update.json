@@ -1,7 +1,7 @@
 {
- "version": "2026-12-05.59",
+ "version": "2026-12-05.61",
  "date": "2026-12-05",
- "note": "Book \"i\" hints, fishing for human opponents, envelope on avatar, bigger phone tiles, About + invite link, auto-sort locked tiles, laptop fixes",
+ "note": "Full-screen top fix, hand info button beside page number",
  "files": [
   "Trainer.py",
   "mj_app.py",

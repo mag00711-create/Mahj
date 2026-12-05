@@ -603,8 +603,7 @@ body.phone .opp .fc{position:relative;overflow:visible !important}
 .dmenv.fl{animation:dmfl .7s steps(1) infinite}
 
 /* build 19 phone: one "i" under the right arrow; the card loses its bottom-right "i" */
-body.phone #phpos{position:relative;padding-bottom:30px !important}
-body.phone #phinfo{position:absolute;right:17px;bottom:3px;width:26px !important;height:26px !important;border-radius:50% !important;border:1px solid #6b5a8a;background:#3a2a52 !important;color:#f4ecd0;font:700 14px/1 Georgia,serif !important;padding:0 !important}
+body.phone #phinfo{display:inline-block;vertical-align:middle;margin-left:8px;width:24px !important;height:24px !important;border-radius:50% !important;border:1px solid #6b5a8a;background:#3a2a52 !important;color:#f4ecd0;font:700 13px/1 Georgia,serif !important;padding:0 !important}
 body.phone .hand > .infob{display:none !important}
 
 /* build 19: Book rows get an "i" with a floating description */
@@ -620,6 +619,16 @@ body.phone .hand > .infob{display:none !important}
 #phabout button{margin-top:8px;height:36px;padding:0 18px;border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 14px system-ui;cursor:pointer}
 .lpabout{text-align:center;margin:6px 0 0;font-size:12px}.lpabout a{color:#9fd3a8}
 body.phone .opp .fc > :not(.dmenv){border-radius:50%;overflow:hidden;clip-path:circle(50%)}
+
+/* admin */
+#phabout .abr{display:flex;gap:8px;justify-content:center}
+#phabout .abx.wide{max-width:min(96vw,760px);max-height:92vh;overflow:auto;text-align:left}
+#phabout input{width:100%;box-sizing:border-box;height:36px;border-radius:8px;border:1px solid #6b5a8a;background:#1b1228;color:#f4ecd0;padding:0 10px;font:16px system-ui;margin-top:6px}
+#phabout .ade{color:#ffb4a8;text-align:center}#phabout .ads{font-size:12px;opacity:.85;word-break:break-all}
+#phabout .adt{overflow-x:auto;margin-top:6px}#phabout table{border-collapse:collapse;font-size:12px;min-width:560px;width:100%}
+#phabout th{color:#e8c66a;text-align:left;padding:3px 6px;border-bottom:1px solid #6b5a8a;white-space:nowrap}#phabout td{padding:3px 6px;border-bottom:1px solid #3a2a52;vertical-align:top}
+#phabout tr.ev td{border-bottom:1px solid #6b5a8a;font-size:11px;opacity:.9}#phabout summary{cursor:pointer;color:#9fd3a8}
+#phabout td,#phabout th{padding:3px 4px}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -636,7 +645,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var w = window.innerWidth, h = window.innerHeight, gap = 2, avail = w - 12 - 8, c = cols(), T = BIG ? 4 : 3;
     var cw = (avail - (c - 1) * gap) / c, th = Math.floor(cw / 0.76) - 1;
     var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
-    var minHands = h < 700 ? 156 : 202, room = h - meH - bandH - 44 - minHands - 12;
+    var minHands = h < 700 ? 156 : 176, room = h - meH - bandH - 44 - minHands - 12;
     th = Math.max(30, Math.min(th, Math.floor(h * (BIG ? 0.11 : 0.085)), Math.floor((room - 34) / (T + 0.15))));
     /* three permanent lines: my tiles take as many lines as they need from the top, the Locked box gets the rest from the bottom */
     var nr = D.querySelectorAll('#rack .rt').length, rr = Math.max(1, Math.ceil(nr / c)), tr = Math.max(1, T - rr);
@@ -901,7 +910,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 19'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 21'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -967,6 +976,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (!c.cat && !FAMMAP) { loadFam(); }
     var fam0 = famOfCard(c); setT($('phptxt'), (on ? '' : 'Hand ') + (c.i + 1) + (on ? ' / ' : ' of ') + c.cards.length + (c.cat ? '' : (on ? '' : ', best first')) + (fam0 ? ' \u00B7 ' + fam0 : ''));
     cur = nameOf(c.cards[c.i]);
+    if (on) { var hd0 = c.cards[c.i].querySelector('.head'), ib0 = $('phinfo'); if (ib0 && hd0 && ib0.parentNode !== hd0) { hd0.appendChild(ib0); } }
     if (on) { var sh = c.hl.querySelectorAll('.hand.showinfo'); for (var z = 0; z < sh.length; z++) { if (sh[z] !== c.cards[c.i]) { sh[z].classList.remove('showinfo'); } } }
     if (on) { var bx = c.cat ? $('catalog') : $('adv'), hh = Math.max(110, Math.floor((bx ? bx.clientHeight : window.innerHeight - c.hl.getBoundingClientRect().top - 12) - 42)); var ht = Math.max(26, parseFloat(R.style.getPropertyValue('--pth')) || 30); R.style.setProperty('--hth', ht + 'px'); }
     if (c.cat) {
@@ -1163,9 +1173,44 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 19</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<button id="phabx">Close</button></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 21</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
+    $('phada').onclick = function () { mjAdmin(o); };
   };
+  /* ---------- Admin: the owner's visitor log (code is checked by the server; nothing is stored in the game) ---------- */
+  function fmtT(t) { return t ? new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : ''; }
+  function fmtD(s) { s = s | 0; if (s < 60) { return s + 's'; } var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mjAdmin(o) {
+    var box = o.querySelector('.abx'), site = ''; try { site = parent.MJ.base; } catch (e) {}
+    box.classList.add('wide');
+    box.innerHTML = '<h3>Admin</h3><p>Type the owner code.</p><input id="phadc" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Code"><div class="abr"><button id="phadg">Show log</button><button id="phadx">Close</button></div><p id="phade" class="ade"></p>';
+    $('phadx').onclick = function () { o.remove(); };
+    function go() {
+      var code = $('phadc').value, e = $('phade'); e.textContent = 'Asking the server\u2026 (it can take a minute if it was asleep)';
+      var r; try { r = parent.MJ.admin(code); } catch (x) { e.textContent = 'Could not reach the server.'; return; }
+      r.then(function (j) {
+        if (!j || !j.visitors) { e.textContent = (j && j.error) || 'Could not reach the server.'; return; }
+        try { localStorage.setItem('mjadmin.copy', JSON.stringify(j)); } catch (x) {}
+        show(j, false);
+      }).catch(function () { e.textContent = 'Could not reach the server.'; });
+    }
+    $('phadg').onclick = go; $('phadc').onkeydown = function (ev) { if (ev.key === 'Enter') { go(); } };
+    function show(j, old) {
+      var rows = j.visitors.map(function (v) {
+        var ev = (v.ev || []).slice(-12).reverse().map(function (x) { return fmtT(x[0]) + ' \u2013 ' + esc(x[1]) + (x[2] ? ' ' + esc(x[2]) : ''); }).join('<br>');
+        return '<tr><td><b>' + esc(v.name || '(no name yet)') + '</b>' + (v.names && v.names.length > 1 ? '<br><small>also ' + esc(v.names.slice(0, -1).join(', ')) + '</small>' : '') + '</td><td>' + esc(v.tag || '\u2013') + '</td><td>' + (v.plays ? 'Yes ' + (v.plays | 0) + 'x' : 'No') + '</td><td>' + fmtD(v.play) + '</td><td>' + fmtT(v.first) + '</td><td>' + fmtT(v.last) + '</td><td>' + (v.opens | 0) + '</td><td>' + fmtD(v.active) + '</td></tr><tr class="ev"><td colspan="8"><details><summary>history (id ' + esc(v.id) + ')</summary>' + ev + '</details></td></tr>';
+      }).join('');
+      box.innerHTML = '<h3>Visitor log</h3><p class="ads">' + (old ? 'Saved copy from this device. ' : '') + j.visitors.length + ' visitors \u00B7 stored: ' + esc(j.store) + (j.err ? ' \u00B7 server note: ' + esc(j.err) : '') + '</p><div class="adt"><table><tr><th>Name</th><th>Link</th><th>Played</th><th>Play time</th><th>First</th><th>Last</th><th>Opens</th><th>Open time</th></tr>' + rows + '</table></div>' +
+        '<p class="ads">Make a link for a friend (it tags their visit):</p><input id="phadn" placeholder="Friend\'s name" maxlength="24"><div class="abr"><button id="phadl">Copy link</button><button id="phadx2">Close</button></div><p id="phadm" class="ads"></p>';
+      $('phadx2').onclick = function () { o.remove(); };
+      $('phadl').onclick = function () {
+        var n = $('phadn').value.trim(); if (!n || !site) { $('phadm').textContent = 'Type a name first.'; return; }
+        var u = site + '#from=' + encodeURIComponent(n); $('phadm').textContent = u;
+        try { navigator.clipboard.writeText(u).then(function () { $('phadm').textContent = 'Copied: ' + u; }, function () {}); } catch (x) {}
+      };
+    }
+  }
   /* ---------- Families button: a pop-up of family buttons (Runs, Chows, Pairs, Winds, Dragons ...) that jumps the carousel ---------- */
   var FAMMAP = null, famLoading = false;
   function loadFam() {

@@ -115,6 +115,35 @@
     open() { panel(); },
   };
   MJ.friends = F;
+
+  /* ---------- visitor log: tells the owner who opened a link and who played (read in About > Admin, needs the owner's code) ---------- */
+  const LG = {
+    tag: ls.get("mjfrom", ""),
+    state() {
+      let g = null; try { g = document.getElementById("game").contentWindow; } catch (e) {}
+      const S = g && g.S; return { play: !!(S && S.phase === "play"), online: !!(S && S.online), name: (S && S.me && S.me !== "You" ? S.me : "") || F.name };
+    },
+    async send(ev) {
+      if (!R.enabled()) return;
+      try {
+        const st = LG.state();
+        await api("/visit", { id: F.id, name: st.name, tag: LG.tag, ev: ev, play: st.play, online: st.online }, 70000);
+      } catch (e) {}
+    },
+  };
+  try {
+    const m = /[#&]from=([^&]*)/.exec(location.hash);
+    if (m) {
+      const t = decodeURIComponent(m[1]).slice(0, 30).trim();
+      if (t) { LG.tag = t; ls.set("mjfrom", t); }
+      history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/[#&]from=[^&]*/, "").replace(/^&/, "#"));
+    }
+  } catch (e) {}
+  setTimeout(() => LG.send("open"), 800);
+  setTimeout(() => { if (!document.hidden) LG.send("beat"); }, 25000);
+  setInterval(() => { if (!document.hidden) LG.send("beat"); }, 60000);
+  MJ.logNow = (ev) => LG.send(ev);
+  MJ.admin = async (code) => { const j = await api("/admin", { code: String(code || "") }, 70000); return j; };
   setInterval(() => { if (F.name && (F.list().length || panelEl)) F.beat(); }, 15000);
 
   /* ---------- the friends panel ---------- */

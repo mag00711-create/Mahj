@@ -13,13 +13,22 @@
   const stage = document.getElementById("stage"), turn = document.getElementById("turn");
   let stay = false;
   const PHONE_MAX = 600;                         // narrower than this: the game uses its own phone layout, at the true screen size
+  let probe = null;
+  function safeTop() {
+    try {
+      if (!probe) { probe = document.createElement("div"); probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(probe); }
+      return Math.round(probe.getBoundingClientRect().height) || 0;
+    } catch (e) { return 0; }
+  }
   function fit() {
     const vv = window.visualViewport;
     const vw = Math.round(vv ? vv.width : window.innerWidth), vh = Math.round(vv ? vv.height : window.innerHeight);
     const phone = vw <= PHONE_MAX;
     const s = phone ? 1 : Math.min(1, vw / DW);  // a wider small screen (a phone held sideways): scale the desktop layout by width
+    const top = phone ? safeTop() : 0;           // full screen on a phone: the status bar / camera cut-out is drawn over the page
+    stage.style.top = top + "px";
     stage.style.width = Math.ceil(vw / s) + "px";
-    stage.style.height = Math.ceil(vh / s) + "px";
+    stage.style.height = Math.ceil((vh - top) / s) + "px";
     stage.style.transform = s < 1 ? "scale(" + s + ")" : "none";
     turn.hidden = true;
     window.MJ && (MJ.scale = s);
