@@ -595,6 +595,31 @@ body.phone #mebox .mtop{grid-template-columns:14px var(--av,52px) 20px !importan
 #phwr{margin-left:6px}
 /* opponents' fishing pill */
 body.phone .opp .wd.fs{background:#000 !important;color:#ff5252 !important;border-color:#ff5252 !important;white-space:nowrap;width:auto !important;max-width:none !important}
+
+/* build 19: message envelope on the sender's avatar (phone); no chip at the bottom */
+body.phone #phdm{display:none !important}
+body.phone .opp .fc{position:relative;overflow:visible !important}
+.dmenv{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:6;background:#1d3b66;color:#fff;border:1px solid #5b86c4;border-radius:9px;font:700 12px/1 system-ui,sans-serif;padding:2px 6px;box-shadow:0 2px 6px #0009;pointer-events:none}
+.dmenv.fl{animation:dmfl .7s steps(1) infinite}
+
+/* build 19 phone: one "i" under the right arrow; the card loses its bottom-right "i" */
+body.phone #phpos{position:relative;padding-bottom:30px !important}
+body.phone #phinfo{position:absolute;right:17px;bottom:3px;width:26px !important;height:26px !important;border-radius:50% !important;border:1px solid #6b5a8a;background:#3a2a52 !important;color:#f4ecd0;font:700 14px/1 Georgia,serif !important;padding:0 !important}
+body.phone .hand > .infob{display:none !important}
+
+/* build 19: Book rows get an "i" with a floating description */
+#hfp .hfh{position:relative}
+#hfp .hfh .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#hfp .hfh .infob.hfi{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:700 13px/1 Georgia,serif;padding:0;cursor:pointer;flex:none}
+#hfp .hfh .desc2{display:none}
+#hfp .hfh.showinfo .desc2{display:block;position:absolute;left:8px;right:8px;top:38px;z-index:20;background:#2a1f3dF2;border:1px solid #6b5a8a;border-radius:8px;padding:8px 12px;font-size:12px;color:#f1e6c6;box-shadow:0 6px 18px #000a;pointer-events:none;white-space:normal}
+
+#phabout{position:fixed;inset:0;z-index:3000;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px}
+#phabout .abx{background:#2a1d3a;border:2px solid #e8c66a;border-radius:16px;max-width:420px;width:100%;padding:16px 18px;color:#f4ecd0;font:14px/1.45 system-ui,sans-serif;text-align:center}
+#phabout h3{margin:0 0 8px;color:#e8c66a;font:700 20px Georgia,serif}#phabout p{margin:6px 0}#phabout .abs{font-size:12px;opacity:.8;word-break:break-all}
+#phabout button{margin-top:8px;height:36px;padding:0 18px;border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 14px system-ui;cursor:pointer}
+.lpabout{text-align:center;margin:6px 0 0;font-size:12px}.lpabout a{color:#9fd3a8}
+body.phone .opp .fc > :not(.dmenv){border-radius:50%;overflow:hidden;clip-path:circle(50%)}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -611,8 +636,8 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var w = window.innerWidth, h = window.innerHeight, gap = 2, avail = w - 12 - 8, c = cols(), T = BIG ? 4 : 3;
     var cw = (avail - (c - 1) * gap) / c, th = Math.floor(cw / 0.76) - 1;
     var me = $('mebox'), o1 = D.querySelector('#opps .opp'), meH = me ? me.offsetHeight : 70, bandH = o1 ? o1.offsetHeight * 2 + 8 : 190;
-    var minHands = h < 700 ? 150 : 210, room = h - meH - bandH - 44 - minHands - 26;
-    th = Math.max(30, Math.min(th, Math.floor(h * (BIG ? 0.1 : 0.075)), Math.floor((room - 34) / (T + 0.15))));
+    var minHands = h < 700 ? 156 : 202, room = h - meH - bandH - 44 - minHands - 12;
+    th = Math.max(30, Math.min(th, Math.floor(h * (BIG ? 0.11 : 0.085)), Math.floor((room - 34) / (T + 0.15))));
     /* three permanent lines: my tiles take as many lines as they need from the top, the Locked box gets the rest from the bottom */
     var nr = D.querySelectorAll('#rack .rt').length, rr = Math.max(1, Math.ceil(nr / c)), tr = Math.max(1, T - rr);
     R.style.setProperty('--av', (h < 700 ? 44 : (h < 780 ? 50 : 56)) + 'px');
@@ -679,6 +704,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     x.appendChild(menuBtn('My record', function () { if (window.__tbShow) { window.__tbShow(); } }));
     x.appendChild(menuBtn('Book', function () { var t = $('hftab'); if (t) { t.click(); } }));
     x.appendChild(menuBtn('Game help', function () { if (window.openGuide) { window.openGuide('use'); } }));
+    x.appendChild(menuBtn('About', function () { window.mjAbout(); }));
     var bb = menuBtn(BIG ? 'Tiles: large' : 'Tiles: normal', function () {
       BIG = !BIG; store('mjphone.big', BIG ? '1' : '0'); bb.textContent = BIG ? 'Tiles: large' : 'Tiles: normal'; sizeTiles(); }, true);
     x.appendChild(bb);
@@ -875,7 +901,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 18'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 19'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -918,6 +944,16 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       p.innerHTML = '<button id="phprev" aria-label="Previous hand">◀</button><span id="phptxt"></span><button id="phnext" aria-label="Next hand">▶</button>';
       $('phprev').onclick = function () { stepBy(-1); }; $('phnext').onclick = function () { stepBy(1); };
     }
+    if (on && !$('phinfo')) {
+      var ib = D.createElement('button'); ib.id = 'phinfo'; ib.className = 'infob'; ib.textContent = 'i'; ib.setAttribute('aria-label', 'About this hand');
+      ib.onclick = function (ev) {
+        ev.stopPropagation(); var c = cardInfo(); if (!c) { return; }
+        var card = c.cards[c.i], was = card.classList.contains('showinfo');
+        for (var q = 0; q < c.cards.length; q++) { c.cards[q].classList.remove('showinfo'); }
+        if (!was) { card.classList.add('showinfo'); }
+      };
+      p.appendChild(ib);
+    }
     return p;
   }
   var tabSig = '';
@@ -931,6 +967,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (!c.cat && !FAMMAP) { loadFam(); }
     var fam0 = famOfCard(c); setT($('phptxt'), (on ? '' : 'Hand ') + (c.i + 1) + (on ? ' / ' : ' of ') + c.cards.length + (c.cat ? '' : (on ? '' : ', best first')) + (fam0 ? ' \u00B7 ' + fam0 : ''));
     cur = nameOf(c.cards[c.i]);
+    if (on) { var sh = c.hl.querySelectorAll('.hand.showinfo'); for (var z = 0; z < sh.length; z++) { if (sh[z] !== c.cards[c.i]) { sh[z].classList.remove('showinfo'); } } }
     if (on) { var bx = c.cat ? $('catalog') : $('adv'), hh = Math.max(110, Math.floor((bx ? bx.clientHeight : window.innerHeight - c.hl.getBoundingClientRect().top - 12) - 42)); var ht = Math.max(26, parseFloat(R.style.getPropertyValue('--pth')) || 30); R.style.setProperty('--hth', ht + 'px'); }
     if (c.cat) {
       var fam = families(c), sig = fam.map(function (f) { return f.name + f.at; }).join('|');
@@ -1084,12 +1121,23 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   /* ---------- private-message tabs (one per person you have swapped messages with, kept for this game) and the 3-second message popup ---------- */
   var dmSig = '', tSig = null, tLen = 0, tTimer = 0;
+  function dmEnv(keys, u) {
+    var ops = D.querySelectorAll('#opps .opp');
+    for (var i = 0; i < ops.length; i++) {
+      var nm = window.S && S.names ? S.names[i + 1] : '', fc = ops[i].querySelector('.fc'), e = ops[i].querySelector('.dmenv');
+      var has = !!nm && keys.indexOf(nm) >= 0;
+      if (!has || !fc) { if (e) { e.remove(); } continue; }
+      if (!e) { e = D.createElement('span'); e.className = 'dmenv'; e.textContent = '\u2709'; fc.appendChild(e); }
+      var cls = 'dmenv' + (u[nm] ? ' fl' : ''); if (e.className !== cls) { e.className = cls; }
+    }
+  }
   function dmChips(u) {
     var L = (window.S && S.chat) || [], me = ME(), keys = [], i;
     for (i = 0; i < L.length; i++) { var m = L[i]; if (!m.to || m.k === 's' || String(m.x).charAt(0) === '\u0001') { continue; } var k = keyOf(m); if (k && keys.indexOf(k) < 0) { keys.push(k); } }
     var sig = keys.map(function (k) { return k + ':' + (u[k] ? 1 : 0) + ((cpOpen && cpTarget === k) ? 'o' : ''); }).join('|');
     var box = $('phdm');
     if (!box) { box = D.createElement('div'); box.id = 'phdm'; D.body.appendChild(box); }
+    if (on) { dmEnv(keys, u); }                       // phone: a small envelope on the avatar instead of a chip at the bottom
     if (sig === dmSig) { return; } dmSig = sig; box.innerHTML = '';
     keys.forEach(function (k) {
       var b = D.createElement('button'); b.className = 'phdmc' + (u[k] ? ' fl' : '') + ((cpOpen && cpTarget === k) ? ' on' : '');
@@ -1110,6 +1158,14 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       clearTimeout(tTimer); tTimer = setTimeout(function () { t.className = ''; }, 3000); buzz(12); return;
     }
   }
+  /* ---------- About ---------- */
+  window.mjAbout = function () {
+    var o = $('phabout'); if (o) { o.remove(); }
+    o = D.createElement('div'); o.id = 'phabout';
+    var site = ''; try { site = parent.MJ.base; } catch (e) {}
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 19</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<button id="phabx">Close</button></div>';
+    D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
+  };
   /* ---------- Families button: a pop-up of family buttons (Runs, Chows, Pairs, Winds, Dragons ...) that jumps the carousel ---------- */
   var FAMMAP = null, famLoading = false;
   function loadFam() {
@@ -1313,7 +1369,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     };
     go();
   }
-  try { D.addEventListener('fullscreenchange', fsFix); window.addEventListener('resize', function () { if (on && !(window.innerHeight < 100)) { clearTimeout(fsFix.t); fsFix.t = setTimeout(function () { if (window.scrollY > 0 && !(D.activeElement && /INPUT|TEXTAREA/.test(D.activeElement.tagName))) { window.scrollTo(0, 0); } }, 300); } }); } catch (e) {}
+  try { D.addEventListener('fullscreenchange', fsFix); if (window.parent && window.parent !== window) { window.parent.document.addEventListener('fullscreenchange', fsFix); } window.addEventListener('resize', function () { if (on && !(window.innerHeight < 100)) { clearTimeout(fsFix.t); fsFix.t = setTimeout(function () { if (window.scrollY > 0 && !(D.activeElement && /INPUT|TEXTAREA/.test(D.activeElement.tagName))) { window.scrollTo(0, 0); } }, 300); } }); } catch (e) {}
   function seatOf(name) { for (var p = 1; p < 4; p++) { if (S.names[p] === name) { return p; } } return -1; }
   function decorate() {
     if (!window.S || !S.names) { return; }
@@ -1343,7 +1399,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     // the little i on each hand
     var hs = D.querySelectorAll('.hand:not([data-ib])');
     for (var h = 0; h < hs.length; h++) {
-      hs[h].setAttribute('data-ib', '1'); var hd = hs[h].querySelector('.head'); if (!hd) { continue; }
+      hs[h].setAttribute('data-ib', '1'); var hd = hs[h].querySelector('.head'); if (!hd || on) { continue; }
       var b = D.createElement('button'); b.className = 'infob'; b.textContent = 'i'; b.setAttribute('aria-label', 'About this hand');
       (function (card, bt) {
         bt.onclick = function (ev) { ev.stopPropagation(); card.classList.toggle('showinfo'); card.setAttribute('data-pin', card.classList.contains('showinfo') ? '1' : ''); };

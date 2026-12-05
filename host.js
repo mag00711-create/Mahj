@@ -27,6 +27,15 @@
   window.addEventListener("resize", fit);
   window.addEventListener("orientationchange", () => setTimeout(fit, 250));
   if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+  // going into or out of full screen on a phone can leave the page nudged up under the status bar: put it back and re-measure
+  function settle() {
+    try {
+      window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; fit();
+      const f = document.getElementById("game"), w = f && f.contentWindow;
+      if (w) { w.scrollTo(0, 0); w.document.documentElement.scrollTop = 0; w.document.body.scrollTop = 0; w.dispatchEvent(new Event("resize")); }
+    } catch (e) {}
+  }
+  document.addEventListener("fullscreenchange", () => { [60, 300, 700, 1300, 2200].forEach((t) => setTimeout(settle, t)); });
   document.getElementById("stay").onclick = () => { stay = true; fit(); };
   fit();
 

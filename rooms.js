@@ -161,6 +161,13 @@
       rowb.appendChild(el("button", { class: "sm", text: "Email", on: { click: () => window.open("mailto:?subject=" + encodeURIComponent("Mah Jong friend link") + "&body=" + encodeURIComponent(txt)) } }));
       const cp = el("button", { class: "sm", text: "Copy link", on: { click: () => { try { navigator.clipboard.writeText(F.link()); } catch (e) {} cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy link"), 1500); } } });
       rowb.appendChild(cp); box.appendChild(rowb);
+      // the plain game address, to paste into any chat app
+      box.appendChild(el("h3", { text: "Invite to the game" }));
+      box.appendChild(el("small", { text: "Copy the game's website address and paste it into WhatsApp, Messenger, a text or an email." }));
+      box.appendChild(el("div", { class: "row" }, [el("input", { value: MJ.base, readonly: "readonly", on: { click: (e) => e.target.select() } })]));
+      const cpa = el("button", { class: "sm pri", text: "Copy website address", on: { click: () => { try { navigator.clipboard.writeText(MJ.base); } catch (e) {} cpa.textContent = "Copied"; setTimeout(() => (cpa.textContent = "Copy website address"), 1500); } } });
+      const wa2 = el("button", { class: "sm", text: "WhatsApp", on: { click: () => window.open("https://wa.me/?text=" + encodeURIComponent("Come and play Mah Jong with me: " + MJ.base), "_blank") } });
+      box.appendChild(el("div", { class: "row" }, [cpa, wa2]));
       // requests
       const inc = (F.status.incoming || []);
       if (inc.length) {

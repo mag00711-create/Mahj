@@ -888,3 +888,31 @@ class Bot:
                 return "kong"
             return "pung"
         return None
+
+
+def fish_flag(g, p):
+    """True when seat p is exactly one tile from winning (a computer player from its own plan, a human from the hand table)."""
+    b = g.bots[p] if getattr(g, "bots", None) else None
+    if b is not None:
+        return getattr(b, "away", None) == 1
+    t = TABLE
+    h = g.vec(p)
+    J = g.jokers(p)
+    em = g.emask(p)
+    key = (g.hand_no, h.tobytes(), J, em, bool(g.any_exposed(p)), bool(NOCHOW))
+    c = g.__dict__.setdefault("_fishc", {})
+    if p in c and c[p][0] == key:
+        return c[p][1]
+    h8 = np.clip(h, 0, 4).astype(np.int8)
+    valid = (t.wind == -1) | (t.wind == g.wind_of(p))
+    if NOCHOW:
+        valid &= t.nc
+    if g.any_exposed(p):
+        valid &= t.expo[t.hand]
+    if em:
+        valid &= (t.pm & np.uint64(em)) == np.uint64(em)
+    need = np.maximum(np.maximum(t.V - h8[None, :], 0).sum(axis=1, dtype=np.int16) - J, 0)
+    need = np.where(valid, need, 99)
+    res = bool(int(need.min()) == 1)
+    c[p] = (key, res)
+    return res

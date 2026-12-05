@@ -504,7 +504,7 @@ class App:
         st = {
             "undo": self.undoable, "ver": self._version(), "opts": dict(self.set, learned=self._learned(), hint=1 if self.aids_on() else 0), "me": (g.names[0] if self.online_any() else (self.TU.players_get()["cur"] or "You")), "needname": not self.TU.players_get()["cur"], "playing": self.playing_info(), "slow": bool(self.slow_offer and not self.set.get("light")), "famglow": (self.famglow if self.aids_on() else []), "shared": self.TU.shared_exists(), "ver": self._version(), "tmode": int(T.LD["mode"]), "phase": self.phase, "busy": self.busy, "paused": "user" in self.hold,
             "hand_no": g.hand_no, "wall": max(g.wall_left(), 0) if g.wall else 0, "dealer": g.dealer, "turn": g.turn,
-            "winds": [WL[(p - g.dealer) % 4] for p in range(4)], "fish": [bool(p > 0 and self.phase == "play" and g.bots[p] is not None and getattr(g.bots[p], "away", None) == 1) for p in range(4)], "names": g.names, "faces": g.faces,
+            "winds": [WL[(p - g.dealer) % 4] for p in range(4)], "fish": self.fish_list(), "names": g.names, "faces": g.faces,
             "conc": conc, "hand": hand, "drawn": drawn, "sets": sets, "disc": disc,
             "last": self.last, "cev": getattr(self, "cev", None), "claim": self.claim, "kongs": [N[t] for t in self.kongs] if self.waiting == "discard" else [], "turnNo": getattr(self, "turn_no", 0), "swap": self.swap, "swapnote": self.swapnote, "theme": getattr(self.web, "theme_id", "classic"),
             "canDiscard": bool(self.waiting == "discard" and not self.hold), "waiting": self.waiting,
@@ -1414,6 +1414,21 @@ class App:
                     "rules": mj_online.rules_lines(self.hub.noaids, self.hub.timer),
                     "me": self.hub.host_name(), "humans": self.hub.humans()}
         return None
+
+    def fish_list(self):
+        g = self.g
+        if self.phase != "play":
+            return [False] * 4
+        fv = getattr(g, "fishv", None)
+        if fv is not None:
+            return [bool(i > 0 and fv[i]) for i in range(4)]
+        out = []
+        for p in range(4):
+            try:
+                out.append(bool(p > 0 and E.fish_flag(g, p)))
+            except Exception:
+                out.append(False)
+        return out
 
     def seat_info(self):
         if self.role == "guest":

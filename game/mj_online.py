@@ -59,6 +59,13 @@ def face_for(name):
 
 
 # ---------------------------------------------------------------- the table as one player sees it
+def _fish(g, p):
+    try:
+        return E.fish_flag(g, p)
+    except Exception:
+        return False
+
+
 def view_for(g, seat):
     """Everything this player may know, with the seats turned so that they sit at 0."""
     r = lambda i: (seat + i) % 4
@@ -74,6 +81,7 @@ def view_for(g, seat):
         "disc": [[[t, bool(c)] for t, c in g.disc[r(i)]] for i in range(4)],
         "live": None if g.live is None else [g.live[0], rot(g.live[1])],
         "drawn": g.drawn if g.turn == seat else None,
+        "fish": [bool(_fish(g, r(i))) if i > 0 else False for i in range(4)],
     }
     if res and g.over:
         rv = {"kind": res["kind"]}
@@ -89,6 +97,7 @@ def view_for(g, seat):
 def apply_view(g, v):
     """Make the guest's own Game object look like the table in v (the guest never runs the game itself)."""
     g.names, g.faces = list(v["names"]), list(v["faces"])
+    g.fishv = list(v.get("fish") or [False] * 4)
     g.dealer, g.turn, g.hand_no = v["dealer"], v["turn"], v["hand_no"]
     g.conc = [[0] * n for n in v["cn"]]
     g.conc[0] = list(v["hand"])
