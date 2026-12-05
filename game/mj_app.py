@@ -509,7 +509,7 @@ class App:
             "last": self.last, "cev": getattr(self, "cev", None), "claim": self.claim, "kongs": [N[t] for t in self.kongs] if self.waiting == "discard" else [], "turnNo": getattr(self, "turn_no", 0), "swap": self.swap, "swapnote": self.swapnote, "theme": getattr(self.web, "theme_id", "classic"),
             "canDiscard": bool(self.waiting == "discard" and not self.hold), "waiting": self.waiting,
             "canwin": self.canwin, "auto": bool(self.autoplay), "hands": 1 if (self.adv.get("res") and g is not None and self.adv.get("hand_no") == g.hand_no) else 0, "say": {str(k): v for k, v in self.say.items()}, "msg": self.msg or ((self.meta or {}).get("wait", "") if self.role == "guest" else ""), "hint": (self.hint if (self.aids_on() and not self.calc and self.hint_sig == g.vec(0).astype(np.int16).tobytes()) else []), "think": 1 if (self.calc and self.aids_on() and self.phase == "play") else 0, "thinkms": int(self.calc_ema.get(self.calc_kind, 3000)),
-            "plan": self.plan if self.set["autolock"] else {}, "strict": bool(self.T.LIVE["strict"]),
+            "plan": self.plan if (self.set["autolock"] or self.set["autosort"]) else {}, "strict": bool(self.T.LIVE["strict"]),
             "layout": self.layout, "result": self.result_view if self.phase == "over" else None,
         }
         st["say"] = {int(k): v for k, v in self.say.items()}
@@ -884,7 +884,8 @@ class App:
                             keep.append(g)
                     mine = keep
             groups = [[(T.NAMES + ["JK"])[t] for t in g] for g in mine]
-            return {"name": res[i]["name"], "tgt": ui["target"] is not None, "g": groups}
+            allg = [[(T.NAMES + ["JK"])[t] for t in tiles] for tiles, _p in sets if 2 <= len(tiles) <= 4]
+            return {"name": res[i]["name"], "tgt": ui["target"] is not None, "g": groups, "all": allg}
         except Exception:
             return {}
 

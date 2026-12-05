@@ -637,6 +637,15 @@ body.phone .hand .head #phinfo{order:-1;margin:0 2px 0 0;flex:none}
 body.phone .hand .head > b{order:0;min-width:0;white-space:nowrap}
 body.phone .hand .head .pgn{order:1;color:#ffd54a;font-size:inherit;font-weight:700;margin-left:-2px;white-space:nowrap;flex:none}
 body.phone .hand .head .pickbtn{order:2;margin-left:auto;flex:none;white-space:nowrap}
+
+/* build 23: slightly bigger hands in the carousel (tighter frames), gap overlay stays out of the way */
+body.phone #adv .hand,body.phone #catalog .hand{padding:6px 6px !important}
+body.phone .hand .fgrp{padding:0 3px 3px !important;border-width:1px !important;border-radius:8px !important}
+body.phone .hand .finrow{gap:4px 4px !important}
+#phabout.phgap{background:#0000;align-items:flex-start;pointer-events:none}#phabout.phgap .abx{pointer-events:auto;margin-top:80px;background:#241838ee}
+#phabout.phgap .abr b{min-width:70px;text-align:center;align-self:center;color:#ffd54a}
+body.phone .tgrp{outline-offset:1px}
+#phabout.phgap::before{content:"";position:fixed;left:0;right:0;top:0;height:3px;background:#ff4fd8}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -721,6 +730,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     x.appendChild(menuBtn('My record', function () { if (window.__tbShow) { window.__tbShow(); } }));
     x.appendChild(menuBtn('Book', function () { var t = $('hftab'); if (t) { t.click(); } }));
     x.appendChild(menuBtn('Game help', function () { if (window.openGuide) { window.openGuide('use'); } }));
+    x.appendChild(menuBtn('Full screen gap', function () { window.mjGap(); }));
     x.appendChild(menuBtn('About', function () { window.mjAbout(); }));
     var bb = menuBtn(BIG ? 'Tiles: large' : 'Tiles: normal', function () {
       BIG = !BIG; store('mjphone.big', BIG ? '1' : '0'); bb.textContent = BIG ? 'Tiles: large' : 'Tiles: normal'; sizeTiles(); }, true);
@@ -811,12 +821,24 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     return 'down';
   }
   function modeNow() {
+    if (G.re) { return 'reorder'; }
     var z = zoneOf(G.x, G.y), o = G.origin, turn = !!(S && S.canDiscard);
     if (z === 'up') { return turn ? 'discard' : 'wait'; }
     if (o === 'rack') { return (z === 'tray' || z === 'down') ? 'lock' : 'pick'; }
     return (z === 'rack') ? 'unlock' : (z === 'tray' ? 'pick' : (z === 'down' ? 'pick' : 'pick'));
   }
-  var LABEL = { discard: 'Release to DISCARD', lock: 'Release to LOCK', unlock: 'Release to UNLOCK', wait: 'Not your turn yet', pick: '' };
+  var LABEL = { reorder: '', discard: 'Release to DISCARD', lock: 'Release to LOCK', unlock: 'Release to UNLOCK', wait: 'Not your turn yet', pick: '' };
+  /* sliding a tile sideways (only when Sort tiles auto is off) puts it where you let go, in the same row */
+  function insMark() {
+    var m = D.getElementById('phins');
+    if (!G || !G.re) { if (m) { m.remove(); } return; }
+    var z = D.getElementById(G.origin), id = +G.el.getAttribute('data-id'), ks = [], all = z ? z.querySelectorAll('.rt') : [];
+    for (var i = 0; i < all.length; i++) { if (+all[i].getAttribute('data-id') !== id) { ks.push(all[i]); } }
+    var ix = window.indexIn ? window.indexIn(G.origin, G.x, id) : 0, ref = ks[Math.min(ix, ks.length - 1)]; if (!ref) { return; }
+    var r = ref.getBoundingClientRect(), x = ix < ks.length ? r.left - 1 : r.right + 1;
+    if (!m) { m = D.createElement('div'); m.id = 'phins'; D.body.appendChild(m); }
+    m.style.cssText = 'position:fixed;z-index:40;width:3px;border-radius:2px;background:#ffd54a;pointer-events:none;left:' + (x - 1) + 'px;top:' + r.top + 'px;height:' + r.height + 'px';
+  }
   function refresh() {
     var m = modeNow();
     if (m !== G.mode) { if (m !== 'pick') { buzz(12); } G.mode = m; }
@@ -827,6 +849,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     }
     mark(G.el);
     if (G.el) { showPreview(G.el, G.x, G.y, LABEL[m], m); }
+    insMark();
   }
   function onDown(e) {
     if (!on || e.pointerType === 'mouse' || !S || (S.swap && S.swap.pick)) { return; }
@@ -847,6 +870,10 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (Math.abs(G.x - G.x0) + Math.abs(G.y - G.y0) > 9) { G.moved = true; }
     // a mostly-up-or-down pull picks the tile up: it then follows the finger and is dropped on the board (discard) or the Locked row (lock)
     if (!G.drag && Math.abs(G.y - G.y0) > 14 && Math.abs(G.y - G.y0) > Math.abs(G.x - G.x0) * 0.8) { G.drag = true; buzz(10); }
+    if (!G.drag && !G.re && Math.abs(G.x - G.x0) > 14 && Math.abs(G.x - G.x0) > Math.abs(G.y - G.y0) * 1.2) {
+      if (S && !S.opts.autosort) { G.re = true; G.drag = true; buzz(10); }
+      else if (!G.warned && S && S.opts.autosort) { G.warned = true; toast('Turn off Sort tiles to arrange them by hand'); }
+    }
     refresh();
   }
   function onUp(e) {
@@ -854,12 +881,17 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     e.preventDefault(); e.stopPropagation();
     var g = G; G = null; hidePreview(); mark(null); clearZones();
     lastTap = Date.now();
+    if (g.re) {
+      try { var f0 = window.find(+g.el.getAttribute('data-id')), ix0 = window.indexIn(g.origin, g.x, +g.el.getAttribute('data-id'));
+        if (f0 && f0.z === g.origin) { var o0 = L[f0.z].splice(f0.i, 1)[0]; L[f0.z].splice(Math.min(ix0, L[f0.z].length), 0, o0); window.renderRack(); window.saveLayout(); } } catch (x) {}
+      buzz(15); return;
+    }
     if (!g.moved && Date.now() - g.t0 < 450) { toggleSel(g.el); return; }     // a plain tap: buttons instead
     var id = +g.el.getAttribute('data-id');
     if (g.mode === 'discard') { buzz(25); discardTile(id); }
     else if (g.mode === 'lock' || g.mode === 'unlock') { buzz(25); stage(id); }
   }
-  function clearZones() { D.body.classList.remove('phz-discard', 'phz-lock', 'phz-unlock', 'phdrag'); }
+  function clearZones() { D.body.classList.remove('phz-discard', 'phz-lock', 'phz-unlock', 'phdrag'); var m = D.getElementById('phins'); if (m) { m.remove(); } }
   function onCancel(e) { if (G && e.pointerId === G.id) { G = null; hidePreview(); mark(null); clearZones(); } }
 
   /* ---------- tap on a tile: a big picture with Discard and Lock buttons (the fallback to sliding) ---------- */
@@ -918,7 +950,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 22'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 23'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1181,9 +1213,22 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 22</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 23</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
+  };
+  /* ---------- Full screen gap: push the game down until the whole top edge shows (set once per phone) ---------- */
+  window.mjGap = function () {
+    var o = D.getElementById('phabout'); if (o) { o.remove(); }
+    o = D.createElement('div'); o.id = 'phabout'; o.className = 'phgap';
+    var MJp; try { MJp = parent.MJ; } catch (e) { MJp = null; }
+    function cur() { try { return MJp.gap(); } catch (e) { return 0; } }
+    o.innerHTML = '<div class="abx gx"><h3>Full screen gap</h3><p>If the top of the game is hidden in full screen, press + until the whole yellow border at the top shows. This only needs doing once on this phone.</p><div class="abr"><button id="phgm">\u2212</button><b id="phgv"></b><button id="phgp">+</button><button id="phga">Auto</button></div><p class="ads">' + ((MJp && MJp.isFull && MJp.isFull()) ? '' : 'You are not in full screen now: switch to it (menu, Full screen) and the gap applies. ') + 'The gap only applies in full screen.</p><div class="abr"><button id="phgx">Done</button></div></div>';
+    D.body.appendChild(o);
+    function upd() { $('phgv').textContent = cur() + ' px'; }
+    function set(v) { try { MJp.setGap(v); } catch (e) {} upd(); }
+    $('phgm').onclick = function () { set(cur() - 4); }; $('phgp').onclick = function () { set(cur() + 4); }; $('phga').onclick = function () { set(0); };
+    $('phgx').onclick = function () { o.remove(); }; upd();
   };
   /* ---------- Admin: the owner's visitor log (code is checked by the server; nothing is stored in the game) ---------- */
   function fmtT(t) { return t ? new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : ''; }

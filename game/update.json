@@ -1,7 +1,7 @@
 {
- "version": "2026-12-05.62",
+ "version": "2026-12-05.63",
  "date": "2026-12-05",
- "note": "Phone hand card header on one line",
+ "note": "Locked box groups, phone sideways tile moving, full screen gap",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -23,9 +23,9 @@
  ],
  "sha256": {
   "Trainer.py": "68cf1fbf6106cae4ebd763a53a6a5ac42e87fc21752d04ffc87e74922569f267",
-  "mj_app.py": "6ef27a04796138de284d47fb47fe7e11defd8b40902a84ce0ade2e1cc4c7973c",
+  "mj_app.py": "4aa6a7f24b1b535ce4bc182765b96569be9ec276125e655cff79a16490192d80",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
-  "mj_page.py": "22b1aa9d953d3829ce8c412b46aa50e2c7f7b66364436827597e1c633dcf7f30",
+  "mj_page.py": "ce00f64ecc2c5dd31e279fdbbab505f9a5e4ca74a11a0c110f6115d3e5d5a32b",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",

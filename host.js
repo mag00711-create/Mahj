@@ -13,6 +13,12 @@
   const stage = document.getElementById("stage"), turn = document.getElementById("turn");
   let stay = false;
   const PHONE_MAX = 600;                         // narrower than this: the game uses its own phone layout, at the true screen size
+  // "Full screen top gap" (menu): a few phones hide the top of the page in full screen without telling it how much; the player sets it once
+  function gapNow() {
+    let g = 0; try { g = Math.max(0, Math.min(120, +localStorage.getItem("mjgap") || 0)); } catch (e) {}
+    const full = !!document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    return full ? g : 0;
+  }
   let probe = null;
   function safeTop() {
     try {
@@ -25,7 +31,7 @@
     const vw = Math.round(vv ? vv.width : window.innerWidth), vh = Math.round(vv ? vv.height : window.innerHeight);
     const phone = vw <= PHONE_MAX;
     const s = phone ? 1 : Math.min(1, vw / DW);  // a wider small screen (a phone held sideways): scale the desktop layout by width
-    const top = phone ? safeTop() : 0;           // full screen on a phone: the status bar / camera cut-out is drawn over the page
+    const top = phone ? safeTop() + gapNow() : 0;           // full screen on a phone: the status bar / camera cut-out is drawn over the page
     stage.style.top = top + "px";
     stage.style.width = Math.ceil(vw / s) + "px";
     stage.style.height = Math.ceil((vh - top) / s) + "px";
@@ -151,6 +157,9 @@
     base: location.origin + location.pathname, joinCode: joinCode, roomJoin: roomJoin, canShare: canShare, share: share, backup: backup, restore: restore,
     install: install, standalone: standalone,
     savedFiles: savedFiles,
+    gap: () => { try { return Math.max(0, Math.min(120, +localStorage.getItem("mjgap") || 0)); } catch (e) { return 0; } },
+    setGap: (v) => { try { localStorage.setItem("mjgap", String(Math.max(0, Math.min(120, v | 0)))); } catch (e) {} fit(); },
+    isFull: () => !!document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
     send: function (m) { if (transport) transport.send(m); },
     attach: function (t) { transport = t; t.onmessage = onmsg; },
     veilShow: veilShow,
