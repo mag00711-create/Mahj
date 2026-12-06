@@ -366,6 +366,10 @@ class Hub:
                             e[0].set()
                     elif t == "leave":
                         lk.state = "down"
+                    elif t == "sact":
+                        cb = getattr(self.app, "siam_net", None)
+                        if cb:
+                            cb(s, m.get("a"))
                 if lk.state == "down" and not s.dropped and s.state != "failed":
                     if s.state in ("linked", "seated"):
                         self.add_chat("", f"{s.name} lost the connection." + (" A computer player takes the seat." if s.seat else ""), "s")
@@ -854,6 +858,10 @@ class Guest:
                     self.push()
                 elif t == "chat":
                     self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"), m.get("to"))
+                elif t == "sst":
+                    self.app.siam_guest_state(m.get("s"))
+                elif t == "siam":
+                    self.app.siam_guest_cmd(m)
                 elif t == "bye":
                     self.lose("The host ended the game.")
                     return
@@ -1036,7 +1044,7 @@ function renderHost(){
    for(var k in vals){if($(k)){$(k).value=vals[k];}}if(focus&&$(focus)){$(focus).focus();}
  }
  var ready=live>0;
- setR('top','<h1>Host a game</h1><div class="row dealtop"><button class="go" '+(ready?'':'disabled')+' onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the table':'Deal'))+'</button></div>'+(ready?'':'<p class="sm">You need at least one friend connected before you can deal.</p>'));
+ setR('top','<h1>Host a game</h1><div class="row dealtop"><button class="go" '+(ready?'':'disabled')+' onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':(S.siam?'Start Siamese':'Deal')))+'</button></div>'+(ready?'':'<p class="sm">You need at least one friend connected before you can deal.</p>'));
  setR('foot','<div class="card"><div class="row"><label><input type="checkbox" '+(H.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints for everyone</label>'+
   '<span class="sm">(hints, locked sets and auto-declare; each player can still turn their own off)</span></div>'+
   '<div class="row"><label>Time to claim a tile: <select onchange="net(\'timer\',this.value)"><option value="0"'+(H.timer==0?' selected':'')+'>wait for everyone</option><option value="10"'+(H.timer==10?' selected':'')+'>10 seconds</option><option value="20"'+(H.timer==20?' selected':'')+'>20 seconds</option><option value="30"'+(H.timer==30?' selected':'')+'>30 seconds</option></select></label></div></div>'+RULES+
@@ -1143,7 +1151,7 @@ function hostView(){
  t+='<div class="card"><h3>Table rules</h3><div class="st">Everyone plays the same rules: a discard can be claimed for a pung or kong (chows are built from your own tiles), and you win with any hand from the Players\' Companion.</div>'+
   '<div class="row"><label><input type="checkbox" id="aid" '+(h.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints on for everyone</label></div><small>You can change this at any time during the game from the Chat box.</small>'+
   '<div class="row"><label>Time to claim a discard: <select id="tm" onchange="net(\'timer\',this.value)">'+[[0,'No limit (wait for everyone)'],[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds']].map(function(o){return '<option value="'+o[0]+'"'+(h.timer==o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
- t=t.replace('@@DEALROW@@','<div class="row dealtop"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':'Deal the cards'))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>');
+ t=t.replace('@@DEALROW@@','<div class="row dealtop"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':(S.siam?'Start Siamese':'Deal the cards')))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>');
  return t;}
 function joinView(){
  var g=S.guest,t=head('Join a game','Use the invitation code your friend sent you.');

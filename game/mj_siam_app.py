@@ -17,38 +17,60 @@ def codes(L):
     return [N[t] for t in sorted(L)]
 
 
-class SiamUI:
-    """What the game calls on for the human player; also pushes the screen."""
+class EP:
+    """One person's end of the game: what they are being asked, their suggestions, their queue of taps."""
 
-    def __init__(self, app, practice=False):
-        self.app = app
+    def __init__(self):
         self.q = queue.Queue()
         self.waiting = None
         self.claim = None
         self.wins = []
         self.kongs = []
         self.pins = [None, None]
-        self.msg = ""
         self.pick = 0
-        self.sg = None
         self.cache = {}
+        self.auto = False
+        self.msg = ""
+        self.nextp = False
+
+
+class SiamUI:
+    """What the game calls on for the human players; also pushes the screens (seat 0 here, seat 1 over the link)."""
+
+    def __init__(self, app, practice=False):
+        self.app = app
+        self.ep = [EP(), EP()]
+        self.msg = ""
+        self.mk = None
+        self.dmv = None
+        self.sg = None
         self.quit = False
         self.last = None
         self.myface = 0
-        self.auto = False
         self.nlast = 0
+        self.online = False        # a friend plays seat 1 over the link
+        self.slot1 = None          # the friend's slot while they are at the table
+        self.rf = 0
+        self.sent = ""
+        self.running = False
 
     # ---- the engine's hooks
     def banned(self):
         return []
 
+    @property
+    def auto(self):
+        return self.ep[0].auto
+
     def log(self, m):
-        self.msg = m
+        self.msg, self.mk = m, None
         self.push()
 
     def on_deal(self):
         self.last = None
-        self.msg = "New hand: each of you plays two hands at once."
+        self.msg, self.mk = "New hand: each of you plays two hands at once.", None
+        for e in self.ep:
+            e.nextp = False
         self.push()
         self.pause(0.6)
 
@@ -61,9 +83,9 @@ class SiamUI:
         self.nlast += 1
         tn = (E.TR.NAMES + ["JK"])[t]
         self.last = {"tile": tn, "by": p, "n": self.nlast}
-        self.msg = ("You throw " if p == 0 else self.sg.names[1] + " throws ") + tn
+        self.mk, self.dmv = "d", (p, tn)
         self.push()
-        self.pause(2.4 if self.auto else (0.8 if p else 0.2))
+        self.pause(2.4 if self.auto else (0.8 if (p and not self.online) else (0.5 if self.online else 0.2)))
 
     def on_claim(self, q, kind):
         self.push()
@@ -78,8 +100,69 @@ class SiamUI:
         self.pause(3.0 if self.auto else 1.2)
 
     def on_over(self):
-        self.waiting = None
+        for e in self.ep:
+            e.waiting = None
         self.push()
+
+    def msg_for(self, p):
+        e = self.ep[p]
+        if e.msg:
+            return e.msg
+        if self.mk == "d" and self.dmv:
+            q, tn = self.dmv
+            return ("You throw " if q == p else self.sg.names[q] + " throws ") + tn
+        return self.msg
+
+    # ---- the friend at seat 1
+    def remote_up(self):
+        s = self.slot1
+        try:
+            return bool(s is not None and not s.dropped and s.link.up())
+        except Exception:
+            return False
+
+    def refresh(self, sg):
+        """Called by the game each turn: notice a friend leaving (the computer takes over) or coming back."""
+        if not self.online:
+            return
+        s = self.slot1
+        if s is not None and not self.remote_up():
+            nm = sg.names[1]
+            sg.humans.discard(1)
+            s.last_seat, s.seat = 1, None
+            self.slot1 = None
+            self.ep[1].waiting, self.ep[1].claim, self.ep[1].msg = None, None, ""
+            sg.names[1] = nm + " (computer)"
+            self.msg, self.mk = f"{nm} left the game. A computer player now plays their two hands.", None
+            self.push()
+        if self.slot1 is None:
+            hub = self.app.hub
+            for s in hub.slots:
+                try:
+                    ok = s.state in ("linked", "seated") and not s.dropped and s.link.up()
+                except Exception:
+                    ok = False
+                if ok:
+                    import mj_online
+                    nm = s.name or "Friend"
+                    if nm == sg.names[0]:
+                        nm += " 2"
+                    back = sg.names[1].endswith("(computer)") or sg.hand_no > 0
+                    sg.names[1] = nm
+                    sg.faces[1] = s.face or mj_online.face_for(nm)
+                    s.seat, s.state = 1, "seated"
+                    self.slot1 = s
+                    self.ep[1] = EP()
+                    sg.humans.add(1)
+                    self.sent = ""
+                    try:
+                        s.link.send({"t": "siam", "on": 1})
+                    except Exception:
+                        pass
+                    if back and sg.hand_no > 0:
+                        self.msg, self.mk = f"{nm} has joined and takes over their two hands.", None
+                    self.push()
+                    break
 
     def pause_between(self):
         pass
@@ -89,122 +172,150 @@ class SiamUI:
         while time.time() < end:
             self.chk()
             time.sleep(0.05)
+        if self.online:
+            self.refresh(self.sg)
 
     def chk(self):
         if self.app.quit or self.quit or self.app.f.get("quit") or self.app.web.closed.is_set():
             raise E.Quit
 
-    def get(self):
+    def get(self, p=0):
         while True:
             self.chk()
+            if self.online:
+                if p == 1 and not self.remote_up():
+                    return ("drop",)
+                if time.time() - self.rf > 1.0:
+                    self.rf = time.time()
+                    self.refresh(self.sg)
+                    if p == 1 and not self.remote_up():
+                        return ("drop",)
             try:
-                return self.q.get(timeout=0.1)
+                return self.ep[p].q.get(timeout=0.1)
             except queue.Empty:
                 pass
 
-    # ---- the human's turn
-    def auto_turn(self, sg, kongs):
-        b = sg.bots[0]
+    # ---- the human's turn (p = which person is being asked)
+    def auto_turn(self, sg, kongs, p=0):
+        b = sg.bots[p]
         b.arrange()
-        wins = sg.find_win(0)
+        wins = sg.find_win(p)
         if wins and b.accept_win(wins):
             return ("mahjong", wins[0][0])
         return b.turn(kongs)
 
-    def s_turn(self, sg, kongs, wins):
-        if self.auto:
-            self.waiting = None
+    def s_turn(self, sg, kongs, wins, p=0):
+        ep = self.ep[p]
+        if ep.auto and p == 0:
+            ep.waiting = None
             self.push()
-            return self.auto_turn(sg, kongs)
-        self.waiting = "discard"
-        self.kongs = codes(kongs)
-        self.wins = [{"h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for w in wins]
-        self.claim = None
-        self.msg = "Your turn: tap a tile to throw it away, or move tiles between your two hands."
+            return self.auto_turn(sg, kongs, p)
+        ep.waiting = "discard"
+        ep.kongs = codes(kongs)
+        ep.wins = [{"h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for w in wins]
+        ep.claim = None
+        ep.msg = "Your turn: tap a tile to throw it away, or move tiles between your two hands."
         self.push()
-        while True:
-            a = self.get()
-            if a[0] == "auto" and self.auto:
-                self.waiting = None
-                return self.auto_turn(sg, kongs)
-            sgp = sg.pool(0)
-            if a[0] == "discard" and a[1] in self.idx and self.idx[a[1]] in sgp:
-                self.waiting = None
-                return ("discard", self.idx[a[1]])
-            if a[0] == "kong" and a[1] in self.idx and self.idx[a[1]] in kongs:
-                self.waiting = None
-                return ("kong", self.idx[a[1]])
-            if a[0] == "mahjong":
-                for w in wins:
-                    if w[0] == a[1]:
-                        self.waiting = None
-                        return ("mahjong", w[0])
+        try:
+            while True:
+                a = self.get(p)
+                if a[0] == "drop":
+                    ep.waiting = None
+                    return self.auto_turn(sg, kongs, p)
+                if a[0] == "auto" and ep.auto and p == 0:
+                    ep.waiting = None
+                    return self.auto_turn(sg, kongs, p)
+                sgp = sg.pool(p)
+                if a[0] == "discard" and a[1] in self.idx and self.idx[a[1]] in sgp:
+                    ep.waiting = None
+                    return ("discard", self.idx[a[1]])
+                if a[0] == "kong" and a[1] in self.idx and self.idx[a[1]] in kongs:
+                    ep.waiting = None
+                    return ("kong", self.idx[a[1]])
+                if a[0] == "mahjong":
+                    for w in wins:
+                        if w[0] == a[1]:
+                            ep.waiting = None
+                            return ("mahjong", w[0])
+        finally:
+            ep.msg = ""
 
-    def s_claim(self, sg, t, frm, o):
-        if self.auto:
-            a = sg.bots[0].claim(t, o)
+    def s_claim(self, sg, t, frm, o, p=0):
+        ep = self.ep[p]
+        if ep.auto and p == 0:
+            a = sg.bots[p].claim(t, o)
             return (a[0], a[1]) if a else None
-        self.waiting = "claim"
+        ep.waiting = "claim"
         slots = o["slots"]
-        self.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": o["pung"], "kong": o["kong"], "slots": slots, "win": []}
-        self.msg = ""
+        ep.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": o["pung"], "kong": o["kong"], "slots": slots, "win": []}
+        ep.msg = ""
         self.push()
         while True:
-            a = self.get()
-            if a[0] == "auto" and self.auto:
-                self.waiting, self.claim = None, None
-                r = sg.bots[0].claim(t, o)
+            a = self.get(p)
+            if a[0] == "drop":
+                ep.waiting, ep.claim = None, None
+                r = sg.bots[p].claim(t, o)
+                return (r[0], r[1]) if r else None
+            if a[0] == "auto" and ep.auto and p == 0:
+                ep.waiting, ep.claim = None, None
+                r = sg.bots[p].claim(t, o)
                 return (r[0], r[1]) if r else None
             if a[0] == "pass":
                 break
             if a[0] == "claim" and a[1] in ("pung", "kong") and o.get(a[1]) and a[2] in slots:
-                self.waiting, self.claim = None, None
+                ep.waiting, ep.claim = None, None
                 return (a[1], a[2])
-        self.waiting, self.claim = None, None
+        ep.waiting, ep.claim = None, None
         self.push()
         return None
 
-    def s_win_claim(self, sg, t, frm, wins):
-        if self.auto:
-            self.pick = 0
-            return sg.bots[0].accept_win(wins)
-        self.waiting = "claim"
-        self.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": False, "kong": False, "slots": [],
-                      "win": [{"i": i, "h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for i, w in enumerate(wins)]}
+    def s_win_claim(self, sg, t, frm, wins, p=0):
+        ep = self.ep[p]
+        if ep.auto and p == 0:
+            ep.pick = 0
+            return sg.bots[p].accept_win(wins)
+        ep.waiting = "claim"
+        ep.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": False, "kong": False, "slots": [],
+                    "win": [{"i": i, "h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for i, w in enumerate(wins)]}
         self.push()
         while True:
-            a = self.get()
-            if a[0] == "auto" and self.auto:
-                self.waiting, self.claim = None, None
-                self.pick = 0
-                return sg.bots[0].accept_win(wins)
+            a = self.get(p)
+            if a[0] == "drop":
+                ep.waiting, ep.claim = None, None
+                ep.pick = 0
+                return sg.bots[p].accept_win(wins)
+            if a[0] == "auto" and ep.auto and p == 0:
+                ep.waiting, ep.claim = None, None
+                ep.pick = 0
+                return sg.bots[p].accept_win(wins)
             if a[0] == "pass":
-                self.waiting, self.claim = None, None
+                ep.waiting, ep.claim = None, None
                 self.push()
                 return False
             if a[0] == "win" and 0 <= int(a[1]) < len(wins):
-                self.pick = int(a[1])
-                self.waiting, self.claim = None, None
+                ep.pick = int(a[1])
+                ep.waiting, ep.claim = None, None
                 return True
 
-    def s_pick_win(self, sg, wins):
-        return wins[min(self.pick, len(wins) - 1)]
+    def s_pick_win(self, sg, wins, p=0):
+        return wins[min(self.ep[p].pick, len(wins) - 1)]
 
     # ---- coach: the best hands for one of my racks
-    def coach(self, sg, h):
-        key = (h, tuple(sorted(sg.rack[0][h])), tuple((s["type"], s["kind"]) for s in sg.sets[0][h]), self.pins[h])
-        if key in self.cache:
-            return self.cache[key]
+    def coach(self, sg, h, p=0):
+        ep = self.ep[p]
+        key = (h, tuple(sorted(sg.rack[p][h])), tuple((s["type"], s["kind"]) for s in sg.sets[p][h]), ep.pins[h], sg.wind_of(p))
+        if key in ep.cache:
+            return ep.cache[key]
         tb = E.TABLE
-        v = np.clip(sg.vec_slot(0, h), 0, 4).astype(np.int8)
-        valid = ((tb.wind == -1) | (tb.wind == sg.wind_of(0))) & tb.nc
-        if sg.exposed_slot(0, h):
+        v = np.clip(sg.vec_slot(p, h), 0, 4).astype(np.int8)
+        valid = ((tb.wind == -1) | (tb.wind == sg.wind_of(p))) & tb.nc
+        if sg.exposed_slot(p, h):
             valid &= tb.expo[tb.hand]
-        em = sg.emask_slot(0, h)
+        em = sg.emask_slot(p, h)
         if em:
             valid &= (tb.pm & np.uint64(em)) == np.uint64(em)
-        if self.pins[h] is not None:
-            valid &= tb.hand == self.pins[h]
+        if ep.pins[h] is not None:
+            valid &= tb.hand == ep.pins[h]
         need = np.maximum(tb.V - v[None, :], 0).sum(axis=1, dtype=np.int16)
         need = np.where(valid, need, 99)
         k = min(600, tb.n)
@@ -229,17 +340,20 @@ class SiamUI:
                         "tiles": tl, "desc": E.TR.HANDS[hi][4]})
             if len(out) >= 5:
                 break
-        if len(self.cache) > 60:
-            self.cache.clear()
-        self.cache[key] = out
+        if len(ep.cache) > 60:
+            ep.cache.clear()
+        ep.cache[key] = out
         return out
 
-    # ---- the screen
-    def state(self):
+    # ---- the screen (as seen by person p: p is "me", the other seat is "opp")
+    def state(self, p=0):
         sg = self.sg
+        o = 1 - p
+        ep = self.ep[p]
         N = E.TR.NAMES + ["JK"]
         if sg is None or (sg.hand_no == 0 and "problem" not in self.msg):
             return {"phase": "idle"}
+        rel = lambda x: 0 if x == p else 1
         with sg.lk:
             def setl(L):
                 return [{"t": [N[t] for t in s["tiles"]], "k": s["kind"], "c": bool(s["conc"])} for s in L]
@@ -247,66 +361,89 @@ class SiamUI:
             def donel(d):
                 return None if d is None else {"name": E.TR.HANDS[d["hand"]][0], "page": E.TR.HANDS[d["hand"]][1], "tiles": [N[t] for t in d["tiles"]],
                                                "sets": setl(d["sets"])}
-            st = {"phase": "over" if sg.over else "play", "me": sg.names[0], "opp": sg.names[1], "faces": sg.faces,
-                  "wall": max(sg.wall_left(), 0), "turn": sg.turn, "dealer": sg.dealer, "hand_no": sg.hand_no,
-                  "rack": [codes(sg.rack[0][0]), codes(sg.rack[0][1])],
-                  "sets": [setl(sg.sets[0][0]), setl(sg.sets[0][1])],
-                  "done": [donel(sg.done[0][0]), donel(sg.done[0][1])],
-                  "osets": [setl(sg.sets[1][0]), setl(sg.sets[1][1])],
-                  "odone": [donel(sg.done[1][0]), donel(sg.done[1][1])],
-                  "ocount": [len(sg.rack[1][0]), len(sg.rack[1][1])],
-                  "disc": [[[N[t], bool(c)] for t, c in sg.disc[p]] for p in (0, 1)],
-                  "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == 0 and self.waiting == "discard") else None,
-                  "waiting": self.waiting, "claim": self.claim, "kongs": self.kongs if self.waiting == "discard" else [],
-                  "wins": self.wins if self.waiting == "discard" else [], "msg": self.msg, "last": self.last,
-                  "pins": self.pins, "auto": self.auto, "ofish": self.fishing(sg), "result": self.result_view(sg) if sg.over else None}
+            last = None
+            if self.last:
+                last = dict(self.last)
+                last["by"] = rel(last["by"])
+            st = {"phase": "over" if sg.over else "play", "me": sg.names[p], "opp": sg.names[o], "faces": [sg.faces[p], sg.faces[o]],
+                  "wall": max(sg.wall_left(), 0), "turn": rel(sg.turn), "dealer": rel(sg.dealer), "hand_no": sg.hand_no,
+                  "rack": [codes(sg.rack[p][0]), codes(sg.rack[p][1])],
+                  "sets": [setl(sg.sets[p][0]), setl(sg.sets[p][1])],
+                  "done": [donel(sg.done[p][0]), donel(sg.done[p][1])],
+                  "osets": [setl(sg.sets[o][0]), setl(sg.sets[o][1])],
+                  "odone": [donel(sg.done[o][0]), donel(sg.done[o][1])],
+                  "ocount": [len(sg.rack[o][0]), len(sg.rack[o][1])],
+                  "disc": [[[N[t], bool(c)] for t, c in sg.disc[q]] for q in (p, o)],
+                  "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == p and ep.waiting == "discard") else None,
+                  "waiting": ep.waiting, "claim": ep.claim, "kongs": ep.kongs if ep.waiting == "discard" else [],
+                  "wins": ep.wins if ep.waiting == "discard" else [], "msg": self.msg_for(p), "last": last,
+                  "pins": ep.pins, "auto": ep.auto, "ofish": self.fishing(sg, o), "result": self.result_view(sg, p) if sg.over else None,
+                  "online": self.online, "nextp": [self.ep[p].nextp, self.ep[o].nextp]}
             try:
-                st["coach"] = [self.coach(sg, h) if sg.done[0][h] is None else [] for h in (0, 1)]
+                st["coach"] = [self.coach(sg, h, p) if sg.done[p][h] is None else [] for h in (0, 1)]
             except Exception as e:
                 print("coach problem:", e)
                 st["coach"] = [[], []]
         return st
 
-    def fishing(self, sg):
-        """Is the opponent one tile away on a hand? (shown as a teaching aid, like the normal game)"""
-        key = (tuple(sorted(sg.rack[1][0])), tuple(sorted(sg.rack[1][1])),
-               tuple(tuple(sorted(s["type"] for s in sg.sets[1][h])) for h in (0, 1)), tuple(d is None for d in sg.done[1]))
-        if getattr(self, "_fk", None) == key:
-            return self._fv
+    def fishing(self, sg, o=1):
+        """Is that player one tile away on a hand? (shown as a teaching aid, like the normal game)"""
+        key = (o, tuple(sorted(sg.rack[o][0])), tuple(sorted(sg.rack[o][1])),
+               tuple(tuple(sorted(s["type"] for s in sg.sets[o][h])) for h in (0, 1)), tuple(d is None for d in sg.done[o]))
+        c = self.__dict__.setdefault("_fc", {})
+        if c.get(o, (None,))[0] == key:
+            return c[o][1]
         v = []
         for h in (0, 1):
             ok = False
-            if sg.done[1][h] is None and sg.hand_no:
+            if sg.done[o][h] is None and sg.hand_no:
                 try:
-                    ok = sg.away(1, h) == 1
+                    ok = sg.away(o, h) == 1
                 except Exception:
                     ok = False
             v.append(ok)
-        self._fk, self._fv = key, v
+        c[o] = (key, v)
         return v
 
-    def result_view(self, sg):
+    def result_view(self, sg, p=0):
+        o = 1 - p
         r = sg.result or {}
+        w = r.get("winner")
         t = ""
         if r.get("kind") == "win":
-            t = ("You finished both hands: you win!" if r["winner"] == 0 else sg.names[1] + " finished both hands and wins.")
+            t = ("You finished both hands: you win!" if w == p else sg.names[o] + " finished both hands and wins.")
         else:
             d = r.get("done", [0, 0])
             if r.get("why") == "more":
-                t = f"The wall ran out. {'You' if r['winner'] == 0 else sg.names[1]} finished more hands ({d[0]} to {d[1]}) and win{'' if r['winner'] == 0 else 's'}."
+                t = f"The wall ran out. {'You' if w == p else sg.names[o]} finished more hands ({d[p]} to {d[o]}) and win{'' if w == p else 's'}."
             elif r.get("why") == "closer":
                 a = r.get("away", [0, 0])
-                t = (f"The wall ran out with one hand each. Your unfinished hand is {a[0]} tile{'s' if a[0] != 1 else ''} away, "
-                     f"{sg.names[1]}'s is {a[1]}: {'you are closer and win!' if r['winner'] == 0 else sg.names[1] + ' is closer and wins.'}")
+                t = (f"The wall ran out with one hand each. Your unfinished hand is {a[p]} tile{'s' if a[p] != 1 else ''} away, "
+                     f"{sg.names[o]}'s is {a[o]}: {'you are closer and win!' if w == p else sg.names[o] + ' is closer and wins.'}")
             else:
                 t = "The wall ran out and neither of you is ahead: a friendly draw."
-        return {"text": t, "winner": r.get("winner"), "kind": r.get("kind")}
+        return {"text": t, "winner": None if w is None else (0 if w == p else 1), "kind": r.get("kind")}
 
     def push(self):
+        app = self.app
         try:
-            self.app.web.evaluate("(a)=>window.SM&&window.SM(a)", self.state())
+            if app.role != "guest" and app.view == "siam":
+                app.web.evaluate("(a)=>window.SM&&window.SM(a)", self.state(0))
         except Exception as e:
             print("siam push problem:", e)
+        self.push_remote()
+
+    def push_remote(self, force=False):
+        if not (self.online and self.slot1 and self.remote_up()):
+            return
+        try:
+            st = self.state(1)
+            js = json.dumps(st, separators=(",", ":"))
+            if force or js != self.sent:
+                self.sent = js
+                self.slot1.link.send({"t": "sst", "s": st})
+        except Exception as e:
+            print("siam remote push problem:", e)
 
     idx = {}
 
@@ -318,45 +455,84 @@ def init_idx():
 
 # ------------------------------------------------------------------ page actions
 def handle(app, act="", a=None, b=None, *x):
+    """From the page on this device."""
     ui = app.siam
     if ui is None:
         return
     act = str(act)
+    if app.role == "guest":
+        if act == "back":
+            app.h_net("leave")
+        elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin"):
+            try:
+                gs = app.guest
+                if gs and gs.link and gs.link.up():
+                    aa = a if isinstance(a, (str, int, float)) or a is None else list(a)
+                    bb = b if isinstance(b, (str, int, float)) or b is None else list(b)
+                    gs.link.send({"t": "sact", "a": [act, aa, bb]})
+            except Exception as e:
+                print("siam guest send problem:", e)
+        return
+    if act == "lobby":
+        app.lobby_on = True
+        app.show_lobby()
+        return
+    do(app, ui, 0, act, a, b)
+
+
+def remote_act(app, slot, a):
+    """From the friend's page, over the link."""
+    ui = app.siam
+    if ui is None or not ui.online or slot is not ui.slot1:
+        return
+    try:
+        act, x, y = (list(a) + [None, None])[:3]
+        if act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin"):
+            do(app, ui, 1, str(act), x, y)
+    except E.Quit:
+        raise
+    except Exception as e:
+        print("siam remote action problem:", e)
+
+
+def do(app, ui, p, act, a, b):
     sg = ui.sg
+    ep = ui.ep[p]
     try:
         if act == "ready":
-            ui.push()
+            if p == 0:
+                ui.push()
+            else:
+                ui.push_remote(True)
         elif act in ("discard", "kong"):
-            ui.q.put((act, str(a)))
+            ep.q.put((act, str(a)))
         elif act == "mahjong":
-            ui.q.put(("mahjong", int(a)))
+            ep.q.put(("mahjong", int(a)))
         elif act == "claim":
-            ui.q.put(("claim", str(a), int(b)))
+            ep.q.put(("claim", str(a), int(b)))
         elif act == "win":
-            ui.q.put(("win", int(a)))
+            ep.q.put(("win", int(a)))
         elif act == "pass":
-            ui.q.put(("pass",))
+            ep.q.put(("pass",))
         elif act == "next":
-            ui.q.put(("next",))
+            ep.q.put(("next",))
         elif act == "arr" and sg is not None:
             ids = SiamUI.idx
             A = [ids[c] for c in (a or []) if c in ids]
             B = [ids[c] for c in (b or []) if c in ids]
-            if sg.set_arrangement(0, A, B):
-                ui.push()
-            else:
-                ui.push()
+            sg.set_arrangement(p, A, B)
+            ui.push()
         elif act == "pin":
             h = int(a)
-            ui.pins[h] = None if (b is None or int(b) < 0) else int(b)
+            ep.pins[h] = None if (b is None or int(b) < 0) else int(b)
             ui.push()
-        elif act == "auto":
-            ui.auto = not ui.auto
-            ui.q.put(("auto",))
+        elif act == "auto" and p == 0 and not ui.online:
+            ep.auto = not ep.auto
+            ep.q.put(("auto",))
             ui.push()
-        elif act == "go":
+        elif act == "go" and p == 0:
             app.f["siam_go"] = True
-        elif act == "back":
+        elif act == "back" and p == 0:
             ui.quit = True
             app._restart_prog()
     except E.Quit:
@@ -367,23 +543,38 @@ def handle(app, act="", a=None, b=None, *x):
         print("siam action problem:", e)
 
 
+def wait_next(ui, sg):
+    """Between hands: carry on when every person at the table has pressed Next hand."""
+    end = time.time() + 6
+    for e in ui.ep:
+        e.nextp = False
+    ui.push()
+    while True:
+        ui.chk()
+        ui.refresh(sg)
+        humans = [p for p in (0, 1) if p in sg.humans]
+        if ui.ep[0].auto and not ui.online and time.time() > end:
+            return
+        for p in humans:
+            try:
+                a = ui.ep[p].q.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if a[0] == "next" and not ui.ep[p].nextp:
+                ui.ep[p].nextp = True
+                ui.push()
+        if humans and all(ui.ep[p].nextp for p in humans):
+            return
+
+
 def game_thread(app, ui):
     try:
         sg = ui.sg
+        ui.running = True
         while not (app.quit or ui.quit):
             res = sg.play_hand()
             ui.push()
-            end = time.time() + 6
-            while True:
-                if ui.auto and time.time() > end:
-                    break
-                try:
-                    a = ui.q.get(timeout=0.2)
-                except queue.Empty:
-                    ui.chk()
-                    continue
-                if a[0] == "next":
-                    break
+            wait_next(ui, sg)
             if res and res.get("winner") is not None and res["winner"] != sg.dealer:
                 sg.dealer = res["winner"]
     except E.Quit:
@@ -394,9 +585,16 @@ def game_thread(app, ui):
         ui.msg = "Sorry, the game hit a problem: " + traceback.format_exc()[-400:]
         ui.sg.over = True
         ui.push()
+    ui.running = False
 
 
-def run(app, learn=False):
+def show_page(app, learn=False):
+    app.lobby_on = False
+    app.view = "siam"
+    app.web.set_content(mj_siam_page.page(learn))
+
+
+def run(app, learn=False, online=False):
     init_idx()
     ui = SiamUI(app)
     app.siam = ui
@@ -409,8 +607,12 @@ def run(app, learn=False):
         pass
     ui.sg.humans = {0}
     app.view = "siam"
-    app.web.set_content(mj_siam_page.page(learn))
     try:
+        if online:
+            run_online(app, ui)
+            app.shutdown()
+            return
+        app.web.set_content(mj_siam_page.page(learn))
         while learn and not app.f.get("siam_go"):          # the Learn screen: wait for "Start playing"
             if app.f["quit"] or app.web.closed.is_set():
                 break
@@ -421,3 +623,34 @@ def run(app, learn=False):
     except KeyboardInterrupt:
         pass
     app.shutdown()
+
+
+def run_online(app, ui):
+    """Siamese with a friend: the usual invitation lobby first, then the game on the Siamese page."""
+    app.siam_online = True
+    app.lobby, app.lobby_msg = "choose", ""
+    app.show_lobby()
+    while not (app.f["quit"] or app.quit or app.web.closed.is_set()):
+        if app.role == "guest":
+            if app.f.get("siam_gstart"):
+                app.f["siam_gstart"] = False
+                show_page(app)
+            time.sleep(0.1)
+            continue
+        if app.f.get("siam_start"):
+            app.f["siam_start"] = False
+            ui.online = True
+            ui.sg = S.SGame(ui, skill=app.set.get("skill", "Average"))
+            sg = ui.sg
+            sg.names[0] = app.hub.host_name()
+            sg.humans = {0}
+            ui.slot1 = None
+            ui.refresh(sg)
+            if ui.slot1 is None:
+                app.lobby_msg = "Your friend is not connected yet."
+                app.show_lobby()
+                continue
+            show_page(app)
+            game_thread(app, ui)
+            return
+        time.sleep(0.1)

@@ -1597,6 +1597,7 @@ kbd{background:#2b3d31;border:1px solid #4d6a57;border-radius:5px;padding:1px 7p
 
 <h2>Two-player Siamese</h2>
 <p>On the opening screen, <b>Play Siamese</b> starts a game for you and one computer player where each of you plays <b>two hands at once</b>; <b>Learn Siamese</b> shows the rules first. There is no scoring. You get 27 tiles in two hands (A and B, two lines of seven each) and the dealer gets a 28th. Tap tiles to select them: pick the same number in hand A and hand B, then press the vertical <b>SWAP</b> button at the right to trade them; one selected tile can also be thrown, moved to the other hand or kept. The <b>padlock</b> at the left of a line locks it once you have formed it. You may pick up a discard for a pung or kong (no chows) and choose which hand it joins; it then sits in that hand's lines with a red outline. A hand can be declared Mah Jong when its 14 tiles are complete (13 plus the discard you claim). The first to finish both hands wins; if the wall runs out, more finished hands wins, then the closer unfinished hand, otherwise it is a draw. <b>Autoplay</b> lets the computer play your side slowly so you can watch and learn; <b>FISHING</b> on the computer's hand box means it is one tile away. The small table shows the wall running down, and the arrows at the right flip between your tiles and the discards.</p>
+<p><b>Siamese with a friend:</b> choose <b>Siamese with a friend</b> on the opening screen. One of you hosts and the other joins with the room code, exactly as for the normal online game; the host then presses <b>Start Siamese</b>. Each of you plays two hands against the other. If your friend drops out, a computer player takes over their two hands at once; when they join again (the host presses <b>Friends</b> at the top, shares the room code, then <b>Back to the game</b>) they get their hands back. Autoplay is only for playing alone.</p>
 
 <h2>Colour themes</h2>
 <p>There are eight: Plum (the default), Classic green, Dark, Sunset, Midnight blue, Casino red, Slate and Ocean. Each player's choice is saved with their name. New players start on Plum.</p>
@@ -3835,6 +3836,7 @@ function updateGo(){
     sp.appendChild(document.createElement('i'));
     sp.appendChild(mkBtn('Learn Siamese','',function(){finish('siam_learn');}));
     go.appendChild(document.createElement('br')); go.appendChild(sp);
+    var so=mkBtn('Siamese with a friend','',function(){finish('siam_online');}); so.style.marginTop='8px'; go.appendChild(document.createElement('br')); go.appendChild(so);
     go.classList.add('show');
   }
   if(autoGo){finish(SESS.can?'continue':'new');}

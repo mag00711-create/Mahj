@@ -1459,6 +1459,9 @@ class App:
         d["host"] = self.hub.info()
         d["guest"] = self.guest.info() if (self.role == "guest" and self.guest) else None
         d["inplay"] = self.phase in ("play",)
+        if self.siam is not None:
+            d["siam"] = True
+            d["inplay"] = bool(self.siam.running)
         return d
 
     def online_push(self):
@@ -1467,7 +1470,7 @@ class App:
                 self.web.evaluate("(a)=>{if(window.O_update){window.O_update(a);}}", self.lobby_state())
             except Exception:
                 pass
-        if self.role == "guest" and self.guest and self.guest.status == "connected" and self.view != "game":
+        if self.role == "guest" and self.guest and self.guest.status == "connected" and self.view != "game" and self.siam is None:
             self.lobby_on = False
             self.go_game()
         self.emit()
@@ -1496,8 +1499,29 @@ class App:
         self.phase = "over"
         self.emit()
 
+    def siam_net(self, slot, a):
+        import mj_siam_app
+        mj_siam_app.remote_act(self, slot, a)
+
+    def siam_guest_state(self, st):
+        if self.siam is not None and self.view == "siam" and st:
+            try:
+                self.web.evaluate("(a)=>window.SM&&window.SM(a)", st)
+            except Exception:
+                pass
+
+    def siam_guest_cmd(self, m):
+        if self.siam is not None and m.get("on"):
+            self.f["siam_gstart"] = True
+
     def net_lost(self, why):
         if self.role != "guest":
+            return
+        if self.siam is not None:
+            self.role, self.guest = None, None
+            self.lobby, self.lobby_msg = "join", why
+            self.lobby_on = True
+            self.show_lobby()
             return
         self.reset_game()
         self.lobby, self.lobby_msg = "join", why
@@ -1556,6 +1580,27 @@ class App:
                 self.emit()
             elif act == "timer":
                 h.timer = max(0, min(120, int(a or 0)))
+            elif act == "start" and self.siam is not None:
+                self.lobby_on = False
+                if self.siam.running:
+                    import mj_siam_app
+                    mj_siam_app.show_page(self)
+                else:
+                    self.f["siam_start"] = True
+            elif act == "back" and self.siam is not None:
+                if self.siam.running:
+                    import mj_siam_app
+                    mj_siam_app.show_page(self)
+                else:
+                    self._restart_prog()
+            elif act == "leave" and self.siam is not None:
+                if self.guest:
+                    self.guest.close()
+                    self.guest = None
+                self.role = None
+                self.lobby, self.lobby_msg = "choose", ""
+                self.lobby_on = True
+                self.show_lobby()
             elif act == "start":
                 self.lobby_on = False
                 self.go_game()
@@ -2253,9 +2298,9 @@ class App:
             time.sleep(0.15)
         if self.f["introquit"]:
             self.shutdown()
-        if self.f["intro"] in ("siam_play", "siam_learn"):          # two-player Siamese: its own page, its own game
+        if self.f["intro"] in ("siam_play", "siam_learn", "siam_online"):          # two-player Siamese: its own page, its own game
             import mj_siam_app
-            mj_siam_app.run(self, self.f["intro"] == "siam_learn")
+            mj_siam_app.run(self, self.f["intro"] == "siam_learn", self.f["intro"] == "siam_online")
             return
         if self.f["intro"] == "continue":
             T.sess_continue()

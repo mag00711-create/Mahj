@@ -386,6 +386,8 @@ class SGame:
                 io.on_draw(cur)
             need_draw = True
             while True:
+                if getattr(io, "refresh", None):
+                    io.refresh(self)
                 human = cur in self.humans
                 if not human:
                     self.bots[cur].arrange()
@@ -399,7 +401,7 @@ class SGame:
                     io.on_done(cur)
                     continue
                 kongs = self.self_kongs(cur)
-                act = io.s_turn(self, kongs, wins) if human else self.bots[cur].turn(kongs)
+                act = io.s_turn(self, kongs, wins, cur) if human else self.bots[cur].turn(kongs)
                 kind = act[0]
                 if kind == "mahjong":
                     pick = [w for w in wins if w[0] == act[1]] or wins[:1]
@@ -487,19 +489,21 @@ class SGame:
     def _resolve_claims(self, frm, t):
         io = self.io
         q = 1 - frm
+        if getattr(io, "refresh", None):
+            io.refresh(self)
         human = q in self.humans
         wins = self.find_win(q, t, True, self.banned() if human else ()) if self.live_slots(q) else []
         if wins:
             if human:
-                if io.s_win_claim(self, t, frm, wins):
-                    return ("win", q, wins[0] if len(wins) == 1 else io.s_pick_win(self, wins))
+                if io.s_win_claim(self, t, frm, wins, q):
+                    return ("win", q, wins[0] if len(wins) == 1 else io.s_pick_win(self, wins, q))
             elif self.bots[q].accept_win(wins):
                 return ("win", q, wins[0])
         o = self.claim_options(q, t)
         if not o["pung"]:
             return None
         if human:
-            ans = io.s_claim(self, t, frm, o)
+            ans = io.s_claim(self, t, frm, o, q)
             if ans and ans[0] in ("pung", "kong") and o.get(ans[0]) and ans[1] in o["slots"]:
                 return (q, ans[0], ans[1])
             return None

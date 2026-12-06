@@ -87,7 +87,7 @@ button.pl.off{opacity:.3}
 """
 
 BODY = r"""
-<div id="top"><button id="bback">Back</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="brules">Rules</button></div>
+<div id="top"><button id="bback">Back</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfr" style="display:none">Friends</button><button id="brules">Rules</button></div>
 <div id="opp"></div>
 <div id="mid"><div id="main"></div><div id="strip"><button id="pup">&#9650;</button><i></i><i></i><button id="psw" disabled>SWAP</button><button id="pdn">&#9660;</button></div></div>
 <div id="bar"></div>
@@ -368,12 +368,13 @@ function drawCoach(){
 function draw(){
   if(!S0||S0.phase==='idle'){return;}
   $('bauto').textContent=S0.auto?'Stop auto':'Autoplay'; $('bauto').className=S0.auto?'on':'';
+  $('bauto').style.display=S0.online?'none':''; $('bfr').style.display=(S0.online&&!window.GUESTP)?'':'none';
   var nA=ms.filter(function(m){return m.h===0;}).length, nB=ms.length-nA, rdy=!S0.auto&&nA>0&&nA===nB&&page===0;
   $('psw').className=rdy?'rdy':''; $('psw').disabled=!rdy; $('psw').textContent=rdy?'SWAP '+nA+'\u21C4'+nB:'SWAP';
   fit(); drawOpp(); drawMain(); drawBar(); drawCoach();
   var r=$('res');
   if(S0.phase==='over'&&S0.result){
-    $('resbox').innerHTML='<h2>'+(S0.result.winner===0?'You win!':S0.result.winner===1?esc(S0.opp)+' wins':'Draw')+'</h2><p>'+esc(S0.result.text)+'</p><button class="pri" id="rnext">Next hand</button><button id="rback">Back to menu</button>';
+    $('resbox').innerHTML='<h2>'+(S0.result.winner===0?'You win!':S0.result.winner===1?esc(S0.opp)+' wins':'Draw')+'</h2><p>'+esc(S0.result.text)+'</p><button class="pri" id="rnext"'+(S0.nextp&&S0.nextp[0]?' disabled':'')+'>'+(S0.nextp&&S0.nextp[0]?'Waiting for '+esc(S0.opp)+'...':'Next hand')+'</button><button id="rback">'+(S0.online?'Leave':'Back to menu')+'</button>';
     r.classList.add('on');
     $('rnext').onclick=function(){r.classList.remove('on');sel=null;ms=[];sw=null;prev=null;call('next');};
     $('rback').onclick=function(){call('back');};
@@ -439,6 +440,7 @@ function doMSwap(){
   sel=null;ms=[];setArr(A,B);
 }
 $('psw').onclick=doMSwap;
+$('bfr').onclick=function(){call('lobby');};
 $('bauto').onclick=function(){sel=null;ms=[];sw=null;lk=null;call('auto');};
 $('pup').onclick=function(){page=(page+1)%2;draw();};
 $('pdn').onclick=function(){page=(page+1)%2;draw();};
