@@ -324,6 +324,9 @@ class App:
         """Practice-page buttons. 'Back to the game' is acted on at once (it must never wait behind a slow
         calculation or another click); everything else is queued for the main loop."""
         a = str(a)
+        if a in ("siam_play", "siam_learn", "siam_online"):
+            self.act.put(("siam", a))
+            return
         if a == "back":
             self.study_open = False
             self.f["learn"] = None
@@ -576,10 +579,34 @@ class App:
         return ("<!doctype html><meta charset='utf-8'>" + T.HEAD_META + "<style>" + T.ADVICE_CSS + mj_page.GAME_CSS + "</style>"
                 + bar + mj_page.GAME_BODY + "<script>" + mj_page.GAME_JS.replace("@@NAMES@@", json.dumps(T.NAMES + ["JK"])) + "</script>")
 
-    def go_game(self):
+    def go_game(self, ready=False):
         self.view = "game"
         self.hold.discard("view")
-        self.web.set_content(self.game_html())
+        h = self.game_html()
+        if ready:
+            h = h.replace("var STARTSTEP=", "try{sessionStorage.setItem('mjstep','ready');}catch(e){}var STARTSTEP=", 1)
+        self.web.set_content(h)
+
+    def siam_session(self, mode):
+        """Siamese from the Ready to play screen; the Menu button there brings us back here."""
+        import mj_siam_app
+        try:
+            mj_siam_app.run(self, mode == "siam_learn", mode == "siam_online")
+        finally:
+            self.siam = None
+            self.siam_online = False
+            self.lobby_on = False
+            try:
+                if self.guest:
+                    self.guest.close()
+                self.guest = None
+                self.role = None
+                self.hub.finish()
+            except Exception:
+                pass
+            self.f["siam_go"] = False
+        if not (self.quit or self.f["quit"]):
+            self.go_game(ready=True)
 
     def show_page(self, html):
         self.view = "other"
@@ -1592,7 +1619,7 @@ class App:
                     import mj_siam_app
                     mj_siam_app.show_page(self)
                 else:
-                    self._restart_prog()
+                    self.siam.quit = True
             elif act == "leave" and self.siam is not None:
                 if self.guest:
                     self.guest.close()
@@ -1657,6 +1684,10 @@ class App:
                     a = self.get_action()
                     if a[0] == "next":
                         break
+                    if a[0] == "siam":
+                        self.siam_session(a[1])
+                        self.phase = "idle"
+                        self.emit()
                 nextgl = False
                 while not self.quit:
                     g = self.g

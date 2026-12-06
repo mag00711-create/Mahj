@@ -1113,7 +1113,7 @@ function copy(id){var e=$(id);if(!e){return;}e.focus();e.select();var ok=false;
  if(!ok){try{document.execCommand('copy');}catch(x){}}
  var b=$(id+'b');if(b){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}}
 function nameBox(){return '<div class="card"><div class="row">Playing as <b>'+esc(S.name)+'</b><input id="nm" type="hidden" value="'+esc(S.name)+'"></div><small>Friends see this name at the table. To change it, use "Not you? Switch player" on the welcome screen.</small></div>';}
-function head(t,s){return '<h1>'+t+'</h1><div class="sub">'+s+'</div>'+(S.msg?'<div class="msg">'+esc(S.msg)+'</div>':'');}
+function head(t,s){return (t?'<h1>'+t+'</h1>':'')+'<div class="sub">'+s+'</div>'+(S.msg?'<div class="msg">'+esc(S.msg)+'</div>':'');}
 var STN={invited:'Waiting for you to send the code',connecting:'Connecting...',linked:'Connected: will sit in at the next hand',seated:'At the table',dropped:'Lost the connection',failed:'Could not connect',rejected:'Needs the same version'};
 function msgFor(name,code){return 'Hi'+(name?' '+name:'')+'! Come and play Mah Jong with me. In the game choose "Play online with friends", then "Join a game", and paste this whole code:\n\n'+code;}
 function copyMsg(id,name){var c=$('c'+id);if(!c){return;}var t=$('mt');t.value=msgFor(name,c.value);t.focus();t.select();var ok=false;
@@ -1170,9 +1170,9 @@ function joinView(){
  t+='<div class="row"><button class="sm" onclick="net(\'leave\')">Cancel</button></div></div>';
  return t;}
 function chooseView(){
- return head('Play online with up to 4 friends','')+nameBox()+
+ return head(S.siam?'':'Play online with up to 4 friends','')+nameBox()+
  '<div class="card"><div class="row"><button class="big" onclick="net(\'name\',$(\'nm\').value);net(\'host\')">Host a game</button><button class="big" style="background:#ffd54a;border-color:#ffe48a" onclick="net(\'name\',$(\'nm\').value);net(\'join\')">Join a game</button></div>'+
- '<small>Hosting: your computer runs the table. Joining: paste the invitation code a friend sent you.</small></div><div class="row"><button class="lnk" onclick="net(\'back\')">Back to the game screen</button></div>';}
+ '<small>Hosting: your computer runs the table. Joining: paste the invitation code a friend sent you.</small></div><div class="row"><button class="lnk" onclick="net(\'back\')">'+(S.siam?'Back to the menu':'Back to the game screen')+'</button></div>';}
 var PRESS=0,DEALT=0;document.addEventListener('pointerdown',function(){PRESS=Date.now();},true);['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){setTimeout(function(){PRESS=0;},150);},true);});
 function dealGo(){if(Date.now()-DEALT<4000){return;}DEALT=Date.now();net('start');}
 function render(){

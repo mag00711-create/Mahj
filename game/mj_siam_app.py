@@ -48,6 +48,7 @@ class SiamUI:
         self.last = None
         self.myface = 0
         self.nlast = 0
+        self.chat = []             # (who, name, text) for the two players' chat
         self.online = False        # a friend plays seat 1 over the link
         self.slot1 = None          # the friend's slot while they are at the table
         self.rf = 0
@@ -378,7 +379,7 @@ class SiamUI:
                   "waiting": ep.waiting, "claim": ep.claim, "kongs": ep.kongs if ep.waiting == "discard" else [],
                   "wins": ep.wins if ep.waiting == "discard" else [], "msg": self.msg_for(p), "last": last,
                   "pins": ep.pins, "auto": ep.auto, "ofish": self.fishing(sg, o), "result": self.result_view(sg, p) if sg.over else None,
-                  "online": self.online, "nextp": [self.ep[p].nextp, self.ep[o].nextp]}
+                  "online": self.online, "guest": p == 1, "chat": [[n, t, 1 if q == p else 0] for q, n, t in self.chat[-40:]], "nextp": [self.ep[p].nextp, self.ep[o].nextp]}
             try:
                 st["coach"] = [self.coach(sg, h, p) if sg.done[p][h] is None else [] for h in (0, 1)]
             except Exception as e:
@@ -462,8 +463,8 @@ def handle(app, act="", a=None, b=None, *x):
     act = str(act)
     if app.role == "guest":
         if act == "back":
-            app.h_net("leave")
-        elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin"):
+            ui.quit = True
+        elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat"):
             try:
                 gs = app.guest
                 if gs and gs.link and gs.link.up():
@@ -487,7 +488,7 @@ def remote_act(app, slot, a):
         return
     try:
         act, x, y = (list(a) + [None, None])[:3]
-        if act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin"):
+        if act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat"):
             do(app, ui, 1, str(act), x, y)
     except E.Quit:
         raise
@@ -512,6 +513,12 @@ def do(app, ui, p, act, a, b):
             ep.q.put(("claim", str(a), int(b)))
         elif act == "win":
             ep.q.put(("win", int(a)))
+        elif act == "chat":
+            t = str(a or "").strip()[:200]
+            if t and ui.online:
+                ui.chat.append((p, sg.names[p], t))
+                ui.chat = ui.chat[-60:]
+                ui.push()
         elif act == "pass":
             ep.q.put(("pass",))
         elif act == "next":
@@ -534,7 +541,6 @@ def do(app, ui, p, act, a, b):
             app.f["siam_go"] = True
         elif act == "back" and p == 0:
             ui.quit = True
-            app._restart_prog()
     except E.Quit:
         raise
     except Exception as e:
@@ -610,19 +616,22 @@ def run(app, learn=False, online=False):
     try:
         if online:
             run_online(app, ui)
-            app.shutdown()
+            if app.f["quit"] or app.web.closed.is_set():
+                app.shutdown()
             return
         app.web.set_content(mj_siam_page.page(learn))
         while learn and not app.f.get("siam_go"):          # the Learn screen: wait for "Start playing"
-            if app.f["quit"] or app.web.closed.is_set():
+            if app.f["quit"] or app.web.closed.is_set() or ui.quit:
                 break
             time.sleep(0.1)
-        if learn:
+        if learn and not ui.quit:
             app.web.set_content(mj_siam_page.page(False))
-        game_thread(app, ui)                                # runs here (the browser version has no threads)
+        if not ui.quit:
+            game_thread(app, ui)                            # runs here (the browser version has no threads)
     except KeyboardInterrupt:
         pass
-    app.shutdown()
+    if app.f["quit"] or app.web.closed.is_set():
+        app.shutdown()
 
 
 def run_online(app, ui):
@@ -630,7 +639,7 @@ def run_online(app, ui):
     app.siam_online = True
     app.lobby, app.lobby_msg = "choose", ""
     app.show_lobby()
-    while not (app.f["quit"] or app.quit or app.web.closed.is_set()):
+    while not (app.f["quit"] or app.quit or app.web.closed.is_set() or ui.quit):
         if app.role == "guest":
             if app.f.get("siam_gstart"):
                 app.f["siam_gstart"] = False

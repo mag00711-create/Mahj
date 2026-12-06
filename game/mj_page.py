@@ -421,6 +421,11 @@ body.hfopen #hfp{transform:none}
 #setup .gbtn::after{content:"";position:absolute;top:-10%;left:-70%;width:30%;height:120%;background:linear-gradient(100deg,transparent,rgba(255,236,160,.28),transparent);transform:skewX(-20deg);animation:gshine 3.4s ease-in-out infinite;pointer-events:none}
 #setup .gbtn+.gbtn::after{animation-delay:1.2s}
 @keyframes gshine{0%{left:-70%}55%,100%{left:140%}}
+#setup .gtitle.rt{font-size:30px;letter-spacing:.1em}
+#setup .bigs.col{flex-direction:column;align-items:center;gap:8px;margin:10px 0 6px}
+#setup .gbtn.rd{width:min(330px,94%);padding:7px 14px;border-width:2px;border-radius:14px}
+#setup .gbtn.rd .gt{font-size:21px}
+#setup .gbtn.rd .gs{margin-top:1px;font-size:12px}
 #setup .gbtn.slim{width:240px;padding:12px 16px;border-radius:14px;border-width:2px}#setup .gbtn.slim .gt{font-size:22px}
 #setup .ptiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:860px;margin:16px auto 4px}
 #setup .ptile{width:156px;height:58px;display:flex;align-items:center;gap:9px;padding:0 10px;border-radius:12px;border:2px solid #3f6b4f;background:#133b27;color:#eaf5ec;cursor:pointer;font:600 15px "Segoe UI",Arial,sans-serif;text-align:left}
@@ -1127,7 +1132,7 @@ function kongSkip(){return KSKIP!==''&&KSKIP===kongKey();}
 function kongNo(){KSKIP=kongKey();renderClaim();}
 function kong(c){if(S.canDiscard&&window.py_kong){S.canDiscard=false;S.kongs=[];renderClaim();py_kong(c);}}
 function tilesOf(list,hl){return list.map(function(c){return tl(c,0,hl&&c===hl?'hl':'');}).join('');}
-var STARTSTEP=(function(){try{return sessionStorage.getItem('mjstep')==='choose'?'choose':'login';}catch(e){return 'login';}})();function stepSave(v){try{if(v){sessionStorage.setItem('mjstep',v);}else{sessionStorage.removeItem('mjstep');}}catch(e){}}
+var STARTSTEP=(function(){try{var v=sessionStorage.getItem('mjstep');return v==='choose'||v==='ready'?v:'login';}catch(e){return 'login';}})();function stepSave(v){try{if(v){sessionStorage.setItem('mjstep',v);}else{sessionStorage.removeItem('mjstep');}}catch(e){}}
 var WHO={cur:'',list:[]};
 function verRow(){return S.ver?'<div style="margin-top:10px;color:#7f9a88;font-size:12px">Version '+esc(S.ver)+'</div>':'';}
 function whoRow(){return '<div class="who" style="margin-top:12px;color:#cfe3d4;font-size:14px"><b>'+esc(S.me||'You')+'</b> <span style="color:#7f9a88">&middot;</span> <a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:12px" onclick="whoOpen()">Switch player</a> <span style="color:#7f9a88">&middot;</span> <a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:12px" onclick="avChange()">Change avatar</a></div>';}
@@ -1170,9 +1175,13 @@ function renderOv(){
   else if(STARTSTEP==='who'||STARTSTEP==='adopt'){whoRender(su);}
   else if(STARTSTEP==='login'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">Please log in to start.</div><div class="bigs"><button class="gbtn slim" onclick="whoOpen()"><span class="gt">Log in</span></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>'+verRow();}
   else if(STARTSTEP==='choose'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">How would you like to start?</div><div class="bigs"><button class="gbtn" onclick="py_learn(\'tutor\')"><span class="gt">New to Mah Jong?</span><small class="gs">Open the Learn to play hub: lessons, practice and guides</small></button><button class="gbtn" onclick="STARTSTEP=\'ready\';renderOv()"><span class="gt">I know how to play</span><small class="gs">Play now</small></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>';}
-  else{su.innerHTML='<div class="gtitle" style="font-size:40px">Ready to play?</div><div class="gsub">Choose how strong the computers are and how fast they play, then pick how you want to play.</div>'+
+  else{var rb=function(t,s,f){return '<button class="gbtn rd" onclick="'+f+'"><span class="gt">'+t+'</span><small class="gs">'+s+'</small></button>';};
+   su.innerHTML='<div class="gtitle rt">Ready to play?</div>'+
+   '<div class="bigs col">'+rb('Single player','You against three computers','py_next()')+rb('Multiplayer','Play online with friends',"py_net('open')")+
+   rb('Siamese single player','Two hands, one computer',"py_learn('siam_play')")+rb('Siamese multiplayer','Two hands, against a friend',"py_learn('siam_online')")+
+   rb('Learn Siamese','How the two-player game works',"py_learn('siam_learn')")+'</div>'+
    '<div class="segl">Opponents</div>'+segs('skill',SKILLS,S.opts.skill)+'<div class="segl">Speed of play <span style="text-transform:none;letter-spacing:0;color:#8fae98">(you can change it later in the menu)</span></div>'+segs('pace',PACES,S.opts.pace)+
-   '<div class="bigs"><button class="gbtn" onclick="py_next()"><span class="gt">Single player</span><small class="gs">Play against the computers</small></button><button class="gbtn" onclick="py_net(\'open\')"><span class="gt">Multiplayer</span><small class="gs">Play online with friends</small></button></div><div style="margin-top:6px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="STARTSTEP=\'choose\';renderOv()">&larr; Back</a></div>';}
+   '<div style="margin-top:6px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="STARTSTEP=\'choose\';renderOv()">&larr; Back</a></div>';}
   if(STARTSTEP==='choose'){su.insertAdjacentHTML('beforeend',whoRow()+verRow());}
  }else{su.className='';su.innerHTML='';}
  if(S.phase==='over'&&S.result){

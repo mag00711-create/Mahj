@@ -84,12 +84,39 @@ button.pl.off{opacity:.3}
 .ov button{margin:8px 6px 0 0;border-radius:20px;border:1px solid #4d7a62;background:#2a4637;padding:9px 18px;font-size:15px}
 .ov button.pri{background:#e8c66a;color:#1c2a20;border-color:#e8c66a;font-weight:700}
 @media (min-width:700px){#mid{max-width:980px;margin:0 auto;width:100%}#coach,#opp,#bar{justify-content:center}#coach{max-width:980px;margin:0 auto;width:100%}}
+@media (min-width:900px){
+ body{display:grid;grid-template-columns:minmax(0,1fr) 390px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #top,#opp{grid-column:1/3}
+ #mid{grid-column:1;grid-row:3;max-width:none;margin:0;width:auto}
+ #bar{grid-column:1;grid-row:4}
+ #coach{grid-column:2;grid-row:3/5;height:auto;max-width:none;margin:0;width:auto;flex-direction:column;overflow-y:auto;border-left:1px solid #2f5a42}
+ #coach .cc{flex:none;font-size:14px}#coach .cc .ds{font-size:12.5px}#coach .cc .h button{line-height:26px;padding:0 10px}
+ #cmid{flex-direction:row;justify-content:center}
+}
+#smchat{display:none;flex-direction:column;background:#10201a;border:1px solid #2f5a42;border-radius:10px;margin:2px 6px;min-height:0}
+#smchat.on{display:flex}
+#smcl{flex:1;min-height:0;overflow-y:auto;padding:4px 8px;font-size:13px;line-height:1.3}
+#smcl .cm{margin:2px 0;word-wrap:break-word}#smcl .cm b{color:#9fd3a8}#smcl .cm.me b{color:#e8c66a}
+#smcin{flex:none;display:flex;gap:4px;padding:4px}
+#smcin input{flex:1;min-width:0;background:#1a3326;border:1px solid #4d7a62;border-radius:14px;color:#fff;padding:5px 10px;font-size:14px}
+#smcin button{border-radius:14px;border:1px solid #4d7a62;background:#2a4637;padding:4px 12px}
+@media (max-width:899px){#smchat{flex:none;height:150px}}
+@media (min-width:900px){#smchat{flex:none;width:300px;margin:0 6px 0 0}}
+#top button.fl{animation:cfl 1s infinite}
+@keyframes cfl{50%{background:#e8c66a;color:#1c2a20}}
+#smmnu{position:fixed;z-index:25;right:8px;top:calc(env(safe-area-inset-top) + 40px);background:#1d3a2a;border:1px solid #e8c66a;border-radius:10px;padding:4px;display:none;flex-direction:column;min-width:170px}
+#smmnu.on{display:flex}
+#smmnu button{background:none;border:0;text-align:left;padding:9px 12px;font-size:15px;border-radius:7px}
+#smmnu button:hover{background:#2a4637}
+.ct .t,.nd .t{--h:var(--ch,28px)}
 """
 
 BODY = r"""
-<div id="top"><button id="bback">Back</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfr" style="display:none">Friends</button><button id="brules">Rules</button></div>
+<div id="top"><button id="bback">Menu</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bsmnu">&#9776;</button><button id="bchat" style="display:none">Chat</button><button id="brules">Rules</button></div>
+<div id="smmnu"><button id="smfull">Full screen</button><button id="sminv" style="display:none">Invite a friend</button></div>
 <div id="opp"></div>
 <div id="mid"><div id="main"></div><div id="strip"><button id="pup">&#9650;</button><i></i><i></i><button id="psw" disabled>SWAP</button><button id="pdn">&#9660;</button></div></div>
+<div id="smchat"><div id="smcl"></div><div id="smcin"><input id="smcx" maxlength="200" placeholder="Message" autocomplete="off"><button id="smcs">Send</button></div></div>
 <div id="bar"></div>
 <div id="coach"></div>
 <div class="ov" id="rules"><div class="box" id="rulesbox"></div></div>
@@ -135,8 +162,10 @@ function fit(){
   var ml=7+0.35*Math.min(2,Math.max(groups[0].length,groups[1].length));
   var spareOn=S0&&S0.drawn&&S0.rack&&(S0.rack[0].length>14||S0.rack[1].length>14);
   var byW=(w-14-26)/(ml+(spareOn?1:0)+0.35)/0.76, byH=(h-66)/4.05;
-  TH=Math.max(24,Math.floor(Math.min(byW,byH,92)));
+  var wide=innerWidth>=900;
+  TH=Math.max(24,Math.floor(Math.min(byW,byH,wide?84:92)));
   document.documentElement.style.setProperty('--h',TH+'px');
+  document.documentElement.style.setProperty('--ch',(wide?40:28)+'px');
 }
 function send(){ if(!S0){return;} prev=prev||null; call('arr',S0.rack[0],S0.rack[1]); }
 function setArr(a,b,keepPrev){
@@ -357,7 +386,7 @@ function drawCoach(){
     if(d){o+='<div class="nm">Finished: '+esc(d.name)+'</div>';}
     else if(c){
       o+='<div class="nm">'+esc(c.name)+' <small>(p.'+c.page+')</small></div>';
-      o+='<div class="nd">'+c.tiles.map(function(t){return '<span class="ct'+(t[1]?' r':'')+'">'+tl(t[0],'','style="--h:28px"')+'</span>';}).join('')+'</div><div class="ds">'+esc(c.desc||'')+'</div>';
+      o+='<div class="nd">'+c.tiles.map(function(t){return '<span class="ct'+(t[1]?' r':'')+'">'+tl(t[0],'','')+'</span>';}).join('')+'</div><div class="ds">'+esc(c.desc||'')+'</div>';
       o+='<button class="pin" data-p="'+h+'" data-i="'+c.i+'">'+(s.pins[h]===c.i?'Unpin (any hand)':'Play this hand')+'</button>';
     }else{o+='<div class="ds">No suggestion yet.</div>';}
     o+='</div>';
@@ -365,16 +394,28 @@ function drawCoach(){
   }
   $('coach').innerHTML=o;
 }
+var chatOpen=false, chatSeen=0;
+function drawChat(){
+  var L=(S0&&S0.chat)||[], c=$('smchat');
+  if(!S0||!S0.online){c.classList.remove('on');return;}
+  var wide=innerWidth>=900, mid=$('mid');
+  if(wide&&c.parentNode!==mid){mid.insertBefore(c,$('strip'));}
+  else if(!wide&&c.parentNode!==document.body){document.body.insertBefore(c,$('bar'));}
+  c.classList.toggle('on',chatOpen);
+  if(chatOpen){chatSeen=L.length;var box=$('smcl'),atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+    box.innerHTML=L.map(function(m){return '<div class="cm'+(m[2]?' me':'')+'"><b>'+esc(m[0])+':</b> '+esc(m[1])+'</div>';}).join('');if(atEnd||true){box.scrollTop=box.scrollHeight;}}
+  $('bchat').className=(!chatOpen&&L.length>chatSeen)?'fl':(chatOpen?'on':'');
+}
 function draw(){
   if(!S0||S0.phase==='idle'){return;}
   $('bauto').textContent=S0.auto?'Stop auto':'Autoplay'; $('bauto').className=S0.auto?'on':'';
-  $('bauto').style.display=S0.online?'none':''; $('bfr').style.display=(S0.online&&!window.GUESTP)?'':'none';
+  $('bauto').style.display=S0.online?'none':''; $('bchat').style.display=S0.online?'':'none'; $('sminv').style.display=(S0.online&&!S0.guest)?'':'none'; drawChat();
   var nA=ms.filter(function(m){return m.h===0;}).length, nB=ms.length-nA, rdy=!S0.auto&&nA>0&&nA===nB&&page===0;
   $('psw').className=rdy?'rdy':''; $('psw').disabled=!rdy; $('psw').textContent=rdy?'SWAP '+nA+'\u21C4'+nB:'SWAP';
   fit(); drawOpp(); drawMain(); drawBar(); drawCoach();
   var r=$('res');
   if(S0.phase==='over'&&S0.result){
-    $('resbox').innerHTML='<h2>'+(S0.result.winner===0?'You win!':S0.result.winner===1?esc(S0.opp)+' wins':'Draw')+'</h2><p>'+esc(S0.result.text)+'</p><button class="pri" id="rnext"'+(S0.nextp&&S0.nextp[0]?' disabled':'')+'>'+(S0.nextp&&S0.nextp[0]?'Waiting for '+esc(S0.opp)+'...':'Next hand')+'</button><button id="rback">'+(S0.online?'Leave':'Back to menu')+'</button>';
+    $('resbox').innerHTML='<h2>'+(S0.result.winner===0?'You win!':S0.result.winner===1?esc(S0.opp)+' wins':'Draw')+'</h2><p>'+esc(S0.result.text)+'</p><button class="pri" id="rnext"'+(S0.nextp&&S0.nextp[0]?' disabled':'')+'>'+(S0.nextp&&S0.nextp[0]?'Waiting for '+esc(S0.opp)+'...':'Next hand')+'</button><button id="rback">'+'Menu'+'</button>';
     r.classList.add('on');
     $('rnext').onclick=function(){r.classList.remove('on');sel=null;ms=[];sw=null;prev=null;call('next');};
     $('rback').onclick=function(){call('back');};
@@ -440,7 +481,13 @@ function doMSwap(){
   sel=null;ms=[];setArr(A,B);
 }
 $('psw').onclick=doMSwap;
-$('bfr').onclick=function(){call('lobby');};
+$('bsmnu').onclick=function(e){e.stopPropagation();$('smmnu').classList.toggle('on');};
+document.addEventListener('click',function(){$('smmnu').classList.remove('on');});
+$('smfull').onclick=function(){try{if(window.py_fullscreen){py_fullscreen();}else if(document.fullscreenElement){document.exitFullscreen();}else{document.documentElement.requestFullscreen();}}catch(e){}};
+$('sminv').onclick=function(){call('lobby');};
+$('bchat').onclick=function(){chatOpen=!chatOpen;if(chatOpen){chatSeen=(S0&&S0.chat||[]).length;}draw();if(chatOpen){setTimeout(function(){try{$('smcx').focus();}catch(e){}},50);}};
+function chatSend(){var x=$('smcx'),t=x.value.trim();if(t){call('chat',t);}x.value='';}
+$('smcs').onclick=chatSend;$('smcx').onkeydown=function(e){if(e.key==='Enter'){chatSend();}};
 $('bauto').onclick=function(){sel=null;ms=[];sw=null;lk=null;call('auto');};
 $('pup').onclick=function(){page=(page+1)%2;draw();};
 $('pdn').onclick=function(){page=(page+1)%2;draw();};

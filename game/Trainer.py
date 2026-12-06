@@ -3831,12 +3831,6 @@ function updateGo(){
       b.textContent='Click again to confirm: clears '+SESS.wins+' won hand'+(SESS.wins===1?'':'s');
       setTimeout(function(){b.dataset.s=''; b.textContent='Start a new session';},5000);
     }));
-    var sp=document.createElement('div'); sp.className='split';
-    sp.appendChild(mkBtn('Play Siamese','',function(){finish('siam_play');}));
-    sp.appendChild(document.createElement('i'));
-    sp.appendChild(mkBtn('Learn Siamese','',function(){finish('siam_learn');}));
-    go.appendChild(document.createElement('br')); go.appendChild(sp);
-    var so=mkBtn('Siamese with a friend','',function(){finish('siam_online');}); so.style.marginTop='8px'; go.appendChild(document.createElement('br')); go.appendChild(so);
     go.classList.add('show');
   }
   if(autoGo){finish(SESS.can?'continue':'new');}
