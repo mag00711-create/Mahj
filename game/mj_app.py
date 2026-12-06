@@ -402,6 +402,8 @@ class App:
         ex("sess", lambda a="", n="", *x: self.sess_q.append((str(a), str(n))))
         ex("swapwin", lambda n="", *x: self.f.__setitem__("swap", str(n)))
         ex("net", self.h_net)
+        self.siam = None
+        ex("siam", lambda *a: __import__("mj_siam_app").handle(self, *a))
 
     def h_pause(self, v=True, *a):
         if v:
@@ -2251,6 +2253,10 @@ class App:
             time.sleep(0.15)
         if self.f["introquit"]:
             self.shutdown()
+        if self.f["intro"] in ("siam_play", "siam_learn"):          # two-player Siamese: its own page, its own game
+            import mj_siam_app
+            mj_siam_app.run(self, self.f["intro"] == "siam_learn")
+            return
         if self.f["intro"] == "continue":
             T.sess_continue()
         else:

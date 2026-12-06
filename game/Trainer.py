@@ -1595,6 +1595,9 @@ kbd{background:#2b3d31;border:1px solid #4d6a57;border-radius:5px;padding:1px 7p
 <h2>Goulash</h2>
 <p>(During Autoplay there is never a goulash: the next game starts by itself.) If the wall runs out with no winner, the result card offers <b>Play a goulash</b> or <b>Deal as normal</b>. In a goulash everyone swaps three tiles three times: first with the player opposite, then with the player on the right, then the player on the left. In a single-player game the computers do their swaps for you and the screen shows who is swapping with whom; press <b>Next swap</b> to move on. Online, each player picks their own three tiles. No chows are allowed in a goulash except special hands. You can turn the offer off in the menu under <b>Goulash after a drawn hand</b>.</p>
 
+<h2>Two-player Siamese</h2>
+<p>On the opening screen, <b>Play Siamese</b> starts a game for you and one computer player where each of you plays <b>two hands at once</b>; <b>Learn Siamese</b> shows the rules first. There is no scoring. You get 27 tiles in two hands (A and B) and the dealer gets a 28th. Move tiles between your hands whenever you like: tap a tile and choose <b>Move to other hand</b>, or <b>Swap&hellip;</b> to trade several tiles (pick tiles, <b>Next</b>, pick the same number from the other hand, <b>Confirm</b>); <b>Undo move</b> puts it back. You may pick up a discard for a pung or kong (no chows) and choose which hand it joins. A hand can be declared Mah Jong when it holds its 14 tiles (13 plus the discard you claim). The first to finish both hands wins; if the wall runs out, more finished hands wins, then the closer unfinished hand, otherwise it is a draw. The arrows beside your tiles flip between your tiles, locked sets and the discards, and the two boxes at the bottom show the best hands for A and B (<b>Play this hand</b> pins one).</p>
+
 <h2>Colour themes</h2>
 <p>There are eight: Plum (the default), Classic green, Dark, Sunset, Midnight blue, Casino red, Slate and Ocean. Each player's choice is saved with their name. New players start on Plum.</p>
 
@@ -2204,7 +2207,7 @@ def advice_body(held, results, wind, height, total, ui=None):
                 marks.append("have")
             else:
                 marks.append("miss")
-        note = ' &middot; <span style="color:#ff5252;font-style:italic">pungs may be picked up</span>' if r["expo"] else ""
+        note = ' &middot; <span style="color:#ff5252;font-style:italic"><span class="xl">pungs may be picked up</span><span class="xs" style="display:none">Exposed</span></span>' if r["expo"] else ""
         desc_html = f'<div class="desc">{dhtml(r["desc"])}</div>' if r.get("desc") else ""
         if i - 1 == win_i:
             card_cls = " mahjong"
@@ -3763,6 +3766,9 @@ html,body{height:100%;overflow:hidden;background:#1e2b22;font-family:Georgia,"Ti
 #go.show{opacity:1}
 #go button{font:inherit;font-size:clamp(15px,3.8vw,19px);margin:6px 8px;padding:10px 22px;border-radius:24px;
  border:1px solid rgba(244,236,208,.6);background:rgba(0,0,0,.3);color:#f4ecd0;cursor:pointer}
+.split{display:inline-flex;align-items:stretch;margin:4px 8px;border:1px solid rgba(244,236,208,.6);border-radius:24px;overflow:hidden;background:rgba(0,0,0,.3)}
+.split button{margin:0 !important;border:0 !important;border-radius:0 !important;background:none !important;padding:9px 18px !important;font-size:clamp(14px,3.4vw,17px) !important}
+.split i{width:1px;background:rgba(244,236,208,.6)}
 #go button.pri{background:#e8c66a;color:#1c2a20;border-color:#e8c66a;font-weight:700}
 #go button:hover{filter:brightness(1.15)}
 @keyframes pulse{50%{opacity:.45}}
@@ -3824,6 +3830,11 @@ function updateGo(){
       b.textContent='Click again to confirm: clears '+SESS.wins+' won hand'+(SESS.wins===1?'':'s');
       setTimeout(function(){b.dataset.s=''; b.textContent='Start a new session';},5000);
     }));
+    var sp=document.createElement('div'); sp.className='split';
+    sp.appendChild(mkBtn('Play Siamese','',function(){finish('siam_play');}));
+    sp.appendChild(document.createElement('i'));
+    sp.appendChild(mkBtn('Learn Siamese','',function(){finish('siam_learn');}));
+    go.appendChild(document.createElement('br')); go.appendChild(sp);
     go.classList.add('show');
   }
   if(autoGo){finish(SESS.can?'continue':'new');}

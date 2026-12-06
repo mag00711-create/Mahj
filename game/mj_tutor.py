@@ -585,7 +585,7 @@ function drawSide(){var nu=nextUp(),h='',i,t=lhTotals();
  var l4='';PRAC.forEach(function(p){l4+=sbBtn(p[1],VIEW==p[0],p[3]=='v'?"setView('"+p[0]+"')":"hub('"+p[0]+"')",isDone('x_'+p[0])?'&#10003;':'&#9675;');});if(lhPairs().length){l4+=sbBtn('Mix-ups',VIEW=='lhm',"setView('lhm')",'&#8635;');}h+=sbStage(4,l4);
  h+=sbStage(5,sbBtn('Start a game',VIEW=='play','setView(\'play\')',isDone('x_play5')?'&#10003;':'&#9675;'));
  h+='<div class="sbh2">Tools</div>'+sbBtn('Book of hands',false,"hub('book')",'&#128214;')+sbBtn('Cheat sheet',false,"hub('sheet')",'&#128221;')+sbBtn('Family card (print)',false,"hub('card')",'&#128424;')+sbBtn('Glossary',VIEW=='gloss',"setView('gloss')",'&#128292;')+
-  sbBtn('Game help',false,"hub('guide')",'&#10068;')+sbBtn('Training guide',false,"hub('tguide')",'&#127891;')+sbBtn('Progress and review',false,"hub('progress')",'&#128200;');
+  sbBtn('Game help',false,"hub('guide')",'&#10068;')+sbBtn('Siamese (see Game help)',false,"hub('guide')",'&#127922;')+sbBtn('Training guide',false,"hub('tguide')",'&#127891;')+sbBtn('Progress and review',false,"hub('progress')",'&#128200;');
  h+='<div class="sbft">Playing as <b>'+esc(PL.cur||'no name')+'</b><br><a onclick="setView(\'settings\')">Change name, settings and reset</a></div>';
  $('sbl').innerHTML=h;}
 function sideMin(){document.body.classList.add('sidemin');try{localStorage.setItem('mjSideMin','1');}catch(e){}}
