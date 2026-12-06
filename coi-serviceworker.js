@@ -10,7 +10,7 @@ if (typeof window === "undefined") {
   // Offline copy: everything the page fetches is kept after the first visit, so the game opens without a connection.
   // Big files that never change (the Python engine, numpy, tile pictures) are served from the copy first; everything
   // else asks the network first and falls back to the copy.
-  const CACHE = "mj-b26";
+  const CACHE = "mj-b27";
   const FIXED = /\/pyodide\/|\.whl(\?|$)|\/tiles\//;
   const wrap = (res) => {
     if (res.status === 0) return res;

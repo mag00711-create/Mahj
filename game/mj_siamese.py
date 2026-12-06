@@ -344,7 +344,7 @@ class SGame:
         self._take(q, t, n, prefer=slot)
         self.sets[q][slot].append({"tiles": [t] * (n + 1), "kind": kind, "conc": False, "type": t, "from": frm})
         self.live = None
-        self.io.log(f"{self.names[q]} claims {N()[t]} from {self.names[frm]}: {kind}")
+        self.io.log(f"{self.names[q]} picks up {N()[t]} from {self.names[frm]}: {kind} for hand {'AB'[slot]}")
 
     def away(self, p, h):
         """How many tiles player p's hand h still needs (from the hand table; sets already shown count)."""

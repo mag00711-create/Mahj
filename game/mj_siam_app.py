@@ -259,13 +259,31 @@ class SiamUI:
                   "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == 0 and self.waiting == "discard") else None,
                   "waiting": self.waiting, "claim": self.claim, "kongs": self.kongs if self.waiting == "discard" else [],
                   "wins": self.wins if self.waiting == "discard" else [], "msg": self.msg, "last": self.last,
-                  "pins": self.pins, "auto": self.auto, "result": self.result_view(sg) if sg.over else None}
+                  "pins": self.pins, "auto": self.auto, "ofish": self.fishing(sg), "result": self.result_view(sg) if sg.over else None}
             try:
                 st["coach"] = [self.coach(sg, h) if sg.done[0][h] is None else [] for h in (0, 1)]
             except Exception as e:
                 print("coach problem:", e)
                 st["coach"] = [[], []]
         return st
+
+    def fishing(self, sg):
+        """Is the opponent one tile away on a hand? (shown as a teaching aid, like the normal game)"""
+        key = (tuple(sorted(sg.rack[1][0])), tuple(sorted(sg.rack[1][1])),
+               tuple(tuple(sorted(s["type"] for s in sg.sets[1][h])) for h in (0, 1)), tuple(d is None for d in sg.done[1]))
+        if getattr(self, "_fk", None) == key:
+            return self._fv
+        v = []
+        for h in (0, 1):
+            ok = False
+            if sg.done[1][h] is None and sg.hand_no:
+                try:
+                    ok = sg.away(1, h) == 1
+                except Exception:
+                    ok = False
+            v.append(ok)
+        self._fk, self._fv = key, v
+        return v
 
     def result_view(self, sg):
         r = sg.result or {}

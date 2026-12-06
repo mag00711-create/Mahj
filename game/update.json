@@ -1,7 +1,7 @@
 {
- "version": "2026-12-06.66",
+ "version": "2026-12-06.67",
  "date": "2026-12-06",
- "note": "Siamese: hands shown in the coach cards, Lock group, Autoplay",
+ "note": "Siamese: padlock lines, quick swap, table picture, names, fishing",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -25,7 +25,7 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "c90ce67c2a06221fbb73ad3b087775d70a6b497ea45bcc5905677d402fe31774",
+  "Trainer.py": "d97f05d11123854f61f15d9db4b786e438093faed52ec68a6db3609a626ab701",
   "mj_app.py": "a8870eb7e36e5591f13536374c6870dfd0873cce8c7b032dcb48e2c2b64e2d17",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
   "mj_page.py": "ce00f64ecc2c5dd31e279fdbbab505f9a5e4ca74a11a0c110f6115d3e5d5a32b",
@@ -41,9 +41,9 @@
   "mj_net.py": "747af247bf53a03d6afcc72142eac70e95aa611f66b9d0ffb9226248c1da467f",
   "mj_online.py": "ce70b482b5d0594fe4e36e636fe03af9b684172ab5b3167ea547a9821d6f1482",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
-  "mj_siam_page.py": "8b2c214c62dceb61716bf3e60b1662be68cf18ff5e09ec8cc7be33d1c16929ca",
-  "mj_siam_app.py": "7506f1494237e96bc5c0209053a80923a4d3f2b2767f4f303a4979a2c27713e8",
-  "mj_siamese.py": "ad559aedd9291340f544542b0b90919eeb0ebdd1c20d790b1d4be62674104d15",
+  "mj_siam_page.py": "3414bd1502bc9f88f8a68771ab36f2179fd77d3e04828476c00894c5ad9b5c53",
+  "mj_siam_app.py": "1145987f105630bfaaa05ab92988d45998a13f454f871f9d0b857b1e0ddb87a7",
+  "mj_siamese.py": "6d36d5d78661733860ec25841c9d81d6d53cea03469418d9f636373048843ca2",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
  }
 }
