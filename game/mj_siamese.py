@@ -176,8 +176,8 @@ class SGame:
         self.drawn = t
         self.rack[self.dealer][0].append(t)           # the dealer's 28th tile
         for q, b in self.bots.items():
+            b.new_hand()
             if q not in self.humans:
-                b.new_hand()
                 b.arrange(deal=True)
         self.tidy(0)
         self.tidy(1)

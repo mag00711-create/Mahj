@@ -35,6 +35,8 @@ class SiamUI:
         self.quit = False
         self.last = None
         self.myface = 0
+        self.auto = False
+        self.nlast = 0
 
     # ---- the engine's hooks
     def banned(self):
@@ -52,23 +54,28 @@ class SiamUI:
 
     def on_draw(self, p):
         self.push()
+        if self.auto:
+            self.pause(1.0)
 
     def on_discard(self, p, t):
-        self.last = {"tile": (E.TR.NAMES + ["JK"])[t], "by": p}
+        self.nlast += 1
+        tn = (E.TR.NAMES + ["JK"])[t]
+        self.last = {"tile": tn, "by": p, "n": self.nlast}
+        self.msg = ("You throw " if p == 0 else self.sg.names[1] + " throws ") + tn
         self.push()
-        self.pause(0.8 if p else 0.2)
+        self.pause(2.4 if self.auto else (0.8 if p else 0.2))
 
     def on_claim(self, q, kind):
         self.push()
-        self.pause(0.8)
+        self.pause(2.2 if self.auto else 0.8)
 
     def on_kong(self, p):
         self.push()
-        self.pause(0.6)
+        self.pause(1.6 if self.auto else 0.6)
 
     def on_done(self, p):
         self.push()
-        self.pause(1.2)
+        self.pause(3.0 if self.auto else 1.2)
 
     def on_over(self):
         self.waiting = None
@@ -96,7 +103,19 @@ class SiamUI:
                 pass
 
     # ---- the human's turn
+    def auto_turn(self, sg, kongs):
+        b = sg.bots[0]
+        b.arrange()
+        wins = sg.find_win(0)
+        if wins and b.accept_win(wins):
+            return ("mahjong", wins[0][0])
+        return b.turn(kongs)
+
     def s_turn(self, sg, kongs, wins):
+        if self.auto:
+            self.waiting = None
+            self.push()
+            return self.auto_turn(sg, kongs)
         self.waiting = "discard"
         self.kongs = codes(kongs)
         self.wins = [{"h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for w in wins]
@@ -105,6 +124,9 @@ class SiamUI:
         self.push()
         while True:
             a = self.get()
+            if a[0] == "auto" and self.auto:
+                self.waiting = None
+                return self.auto_turn(sg, kongs)
             sgp = sg.pool(0)
             if a[0] == "discard" and a[1] in self.idx and self.idx[a[1]] in sgp:
                 self.waiting = None
@@ -119,6 +141,9 @@ class SiamUI:
                         return ("mahjong", w[0])
 
     def s_claim(self, sg, t, frm, o):
+        if self.auto:
+            a = sg.bots[0].claim(t, o)
+            return (a[0], a[1]) if a else None
         self.waiting = "claim"
         slots = o["slots"]
         self.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": o["pung"], "kong": o["kong"], "slots": slots, "win": []}
@@ -126,6 +151,10 @@ class SiamUI:
         self.push()
         while True:
             a = self.get()
+            if a[0] == "auto" and self.auto:
+                self.waiting, self.claim = None, None
+                r = sg.bots[0].claim(t, o)
+                return (r[0], r[1]) if r else None
             if a[0] == "pass":
                 break
             if a[0] == "claim" and a[1] in ("pung", "kong") and o.get(a[1]) and a[2] in slots:
@@ -136,12 +165,19 @@ class SiamUI:
         return None
 
     def s_win_claim(self, sg, t, frm, wins):
+        if self.auto:
+            self.pick = 0
+            return sg.bots[0].accept_win(wins)
         self.waiting = "claim"
         self.claim = {"tile": (E.TR.NAMES + ["JK"])[t], "pung": False, "kong": False, "slots": [],
                       "win": [{"i": i, "h": w[0], "name": E.TR.HANDS[w[1][0]][0], "page": E.TR.HANDS[w[1][0]][1]} for i, w in enumerate(wins)]}
         self.push()
         while True:
             a = self.get()
+            if a[0] == "auto" and self.auto:
+                self.waiting, self.claim = None, None
+                self.pick = 0
+                return sg.bots[0].accept_win(wins)
             if a[0] == "pass":
                 self.waiting, self.claim = None, None
                 self.push()
@@ -184,8 +220,13 @@ class SiamUI:
                 continue
             seen.add(hi)
             miss = np.maximum(tb.V[r] - v, 0)
+            tl = []
+            for t in range(34):
+                c = int(tb.V[r][t])
+                for k in range(c):
+                    tl.append([N[t], 1 if k >= c - int(miss[t]) else 0])      # 1 = still needed
             out.append({"i": hi, "name": E.TR.HANDS[hi][0], "page": E.TR.HANDS[hi][1], "away": int(need[r]),
-                        "need": [N[t] for t in range(34) for _ in range(int(miss[t]))][:14], "desc": E.TR.HANDS[hi][4]})
+                        "tiles": tl, "desc": E.TR.HANDS[hi][4]})
             if len(out) >= 5:
                 break
         if len(self.cache) > 60:
@@ -218,7 +259,7 @@ class SiamUI:
                   "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == 0 and self.waiting == "discard") else None,
                   "waiting": self.waiting, "claim": self.claim, "kongs": self.kongs if self.waiting == "discard" else [],
                   "wins": self.wins if self.waiting == "discard" else [], "msg": self.msg, "last": self.last,
-                  "pins": self.pins, "result": self.result_view(sg) if sg.over else None}
+                  "pins": self.pins, "auto": self.auto, "result": self.result_view(sg) if sg.over else None}
             try:
                 st["coach"] = [self.coach(sg, h) if sg.done[0][h] is None else [] for h in (0, 1)]
             except Exception as e:
@@ -291,6 +332,10 @@ def handle(app, act="", a=None, b=None, *x):
             h = int(a)
             ui.pins[h] = None if (b is None or int(b) < 0) else int(b)
             ui.push()
+        elif act == "auto":
+            ui.auto = not ui.auto
+            ui.q.put(("auto",))
+            ui.push()
         elif act == "go":
             app.f["siam_go"] = True
         elif act == "back":
@@ -310,8 +355,15 @@ def game_thread(app, ui):
         while not (app.quit or ui.quit):
             res = sg.play_hand()
             ui.push()
+            end = time.time() + 6
             while True:
-                a = ui.get()
+                if ui.auto and time.time() > end:
+                    break
+                try:
+                    a = ui.q.get(timeout=0.2)
+                except queue.Empty:
+                    ui.chk()
+                    continue
                 if a[0] == "next":
                     break
             if res and res.get("winner") is not None and res["winner"] != sg.dealer:

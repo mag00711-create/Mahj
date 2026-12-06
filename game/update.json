@@ -1,7 +1,7 @@
 {
- "version": "2026-12-06.65",
+ "version": "2026-12-06.66",
  "date": "2026-12-06",
- "note": "Two-player Siamese Mah Jong (Play / Learn Siamese), \"Exposed\" label on phone",
+ "note": "Siamese: hands shown in the coach cards, Lock group, Autoplay",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -25,7 +25,7 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "f649c585fd63f414a406c3ef99355081f9fd6360d962237b8b9c3eb78a35c579",
+  "Trainer.py": "c90ce67c2a06221fbb73ad3b087775d70a6b497ea45bcc5905677d402fe31774",
   "mj_app.py": "a8870eb7e36e5591f13536374c6870dfd0873cce8c7b032dcb48e2c2b64e2d17",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
   "mj_page.py": "ce00f64ecc2c5dd31e279fdbbab505f9a5e4ca74a11a0c110f6115d3e5d5a32b",
@@ -41,9 +41,9 @@
   "mj_net.py": "747af247bf53a03d6afcc72142eac70e95aa611f66b9d0ffb9226248c1da467f",
   "mj_online.py": "ce70b482b5d0594fe4e36e636fe03af9b684172ab5b3167ea547a9821d6f1482",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
-  "mj_siam_page.py": "ef80407c1c5c91aa2d95fe9b8d9da81023f29120e7578fac6ca990dd2abc5172",
-  "mj_siam_app.py": "09afee79bc29d1dc9348530638e1339c2c8d2ca9a0dbaf46eb3eb4287686cf44",
-  "mj_siamese.py": "8f11efef17f8ed3bc3d2924bfd5eba52380c8c31b1ed3cc10b4084cb3838ee67",
+  "mj_siam_page.py": "8b2c214c62dceb61716bf3e60b1662be68cf18ff5e09ec8cc7be33d1c16929ca",
+  "mj_siam_app.py": "7506f1494237e96bc5c0209053a80923a4d3f2b2767f4f303a4979a2c27713e8",
+  "mj_siamese.py": "ad559aedd9291340f544542b0b90919eeb0ebdd1c20d790b1d4be62674104d15",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
  }
 }
