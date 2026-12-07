@@ -1533,6 +1533,15 @@ class App:
     def siam_guest_state(self, st):
         if self.siam is not None and self.view == "siam" and st:
             try:
+                fa = ((st.get("fr") or {}).get("fadd") or "")
+                if fa:
+                    import mj_online
+                    fl = [f for f in mj_online.load_friends() if f.lower() != fa.lower()]
+                    if len(fl) != len(mj_online.load_friends()) or fa not in mj_online.load_friends():
+                        mj_online.save_friends([fa] + fl)
+            except Exception:
+                pass
+            try:
                 self.web.evaluate("(a)=>window.SM&&window.SM(a)", st)
             except Exception:
                 pass

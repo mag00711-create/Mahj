@@ -403,6 +403,8 @@ body.hfopen #hfp{transform:none}
 #dsc .dh{font-size:11px;color:#9fd3a8;margin-bottom:3px;letter-spacing:.05em}
 #setup{display:none;max-width:760px;margin:10px auto 0;padding:14px 22px 16px;background:#243629;border:2px solid #4d6a57;border-radius:14px;text-align:center}
 #setup.on{display:block}
+body.starting #tbhot,body.starting #game,body.starting #advtop,body.starting #adv,body.starting #catalog,body.starting .btmcredit,body.starting #rectab,body.starting #ltools,body.starting #dsc{display:none !important}
+body.starting #setup{margin-top:4vh}
 #setup h2{margin:0 0 4px;color:#ffd54a;font-size:24px}
 #setup p{margin:4px 0 6px;color:#dfece3;font-size:14px}
 #setup .seg{justify-content:center}
@@ -1167,10 +1169,10 @@ function renderOv(){
  var o=$('ov'),su=$('setup'),vc=$('victory');o.className='';o.innerHTML='';
  if(S.phase!=='idle'){stepSave('');}
  if(S.phase==='idle'){
-  su.className='on';
+  su.className='on';document.body.classList.add('starting');
   if(STARTSTEP==='who'&&$('whoin')&&($('whoin').value||document.activeElement===$('whoin'))){return;}   /* don't wipe a name being typed */
   if(S.online&&S.online.role==='guest'){su.innerHTML='<h2>Connected</h2><p>You are at '+esc(S.online.host)+'\'s table. Waiting for the host to deal...</p>'+((S.online.rules||[]).length?'<div style="text-align:left;font-size:13px;color:#cfe8d6;margin-top:8px"><b>Table rules</b><ul style="margin:4px 0 0 18px;padding:0">'+S.online.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>':'')+'<div style="margin-top:12px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="py_net(\'leave\')">Leave this game</a></div>';return;}
-  if(S.needname&&STARTSTEP!=='adopt'&&STARTSTEP!=='avatar'){STARTSTEP='who';if(!WHO.list.length&&window.py_players){py_players().then(function(r){WHO=r||WHO;renderOv();});}}
+  if(S.needname&&STARTSTEP!=='adopt'&&STARTSTEP!=='avatar'&&STARTSTEP!=='login'){STARTSTEP='who';if(!WHO.list.length&&window.py_players){py_players().then(function(r){WHO=r||WHO;renderOv();});}}
   if(STARTSTEP==='avatar'){avRender(su);}
   else if(STARTSTEP==='who'||STARTSTEP==='adopt'){whoRender(su);}
   else if(STARTSTEP==='login'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">Please log in to start.</div><div class="bigs"><button class="gbtn slim" onclick="whoOpen()"><span class="gt">Log in</span></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>'+verRow();}
@@ -1183,7 +1185,7 @@ function renderOv(){
    '<div class="segl">Opponents</div>'+segs('skill',SKILLS,S.opts.skill)+'<div class="segl">Speed of play <span style="text-transform:none;letter-spacing:0;color:#8fae98">(you can change it later in the menu)</span></div>'+segs('pace',PACES,S.opts.pace)+
    '<div style="margin-top:6px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="STARTSTEP=\'choose\';renderOv()">&larr; Back</a></div>';}
   if(STARTSTEP==='choose'){su.insertAdjacentHTML('beforeend',whoRow()+verRow());}
- }else{su.className='';su.innerHTML='';}
+ }else{su.className='';su.innerHTML='';document.body.classList.remove('starting');}
  if(S.phase==='over'&&S.result){
   var r=S.result;
   if(vc.getAttribute('data-h')===String(S.hand_no)&&vc.innerHTML){return;}

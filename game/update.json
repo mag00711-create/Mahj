@@ -1,7 +1,7 @@
 {
- "version": "2026-12-07.69",
+ "version": "2026-12-07.70",
  "date": "2026-12-06",
- "note": "Ready screen with Siamese buttons, Menu button, Siamese chat, laptop layout",
+ "note": "Clean Ready screen, Siamese: chat auto-open, menu and Lobby, drag and drop, throw animation, new hand cards, friend requests",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -25,10 +25,10 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "0346cafcd454db6134954670338766066b8fa43abef201e1bb4523cb05629bc1",
-  "mj_app.py": "6e9a52f0b7ef6d0d1041dd5cb6eb914ebced9ccde42c40fcb1ad2ef0283a1438",
+  "Trainer.py": "b365f4c655d78e122da0ed0c846660f8c49f48c1c9fbdddc5a5f81b96d50bd62",
+  "mj_app.py": "094a514f737e1ac938f416969cfdb0264e1efcf8697e9dc041093000c7cd6083",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
-  "mj_page.py": "9778e95ee1b9b3775a7a37f613e5e6ece3e009e2b3a5598a278572ea9d117929",
+  "mj_page.py": "dac65108dc5c5459c0966fa7fd6345d5635f89f3e4a351918e22473ab664e2fc",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",
@@ -39,10 +39,10 @@
   "mj_setup.py": "e5a0c64301a2e30f38225fa33587a8fde034868a0bcde9364eebfdfeb6d3b71f",
   "mj_deals.py": "d402c1dc59242ee8bbc2e1671ca2eabb77e100ff8bbb24834b4aa3e6d000448f",
   "mj_net.py": "747af247bf53a03d6afcc72142eac70e95aa611f66b9d0ffb9226248c1da467f",
-  "mj_online.py": "e4adfc333ec21ac3e3b5f1e9dd62e59fa2dfbcb36dc3bb634dc72c4fcdcdac19",
+  "mj_online.py": "29cde7f5d306d417fff669b78278d8b3f221e5ed16f4aa3c2489499cf0430819",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
-  "mj_siam_page.py": "09a378fc6a67f6a3922ba7f0f9802d35a336c598b18685fece63ba1a63df0b2b",
-  "mj_siam_app.py": "4ba311e78c771e6b61d22a74ca9966a635e2432645d546a941bc29e2c22409bc",
+  "mj_siam_page.py": "62e069479d35834229095680540a2f473100095724235debc665ea25dfe1921e",
+  "mj_siam_app.py": "333a4a166bccc17fad3ec848863fe880319dfb46a6f3c7c9d90c7f589a261626",
   "mj_siamese.py": "4c243eb4c053bbb8047de52e1d9d6f695fc99f824c6b63044cda729818722170",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
  }

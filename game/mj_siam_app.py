@@ -17,6 +17,36 @@ def codes(L):
     return [N[t] for t in sorted(L)]
 
 
+_FAMS = None
+_FAMOF = None
+
+
+def fam_list():
+    """[(id, label)] in the book's own order (the same order as the rest of the game)."""
+    global _FAMS
+    if _FAMS is None:
+        try:
+            _FAMS = [(f[0], f[1]) for f in E.TR.family_order()]
+        except Exception:
+            _FAMS = []
+    return _FAMS
+
+
+def fam_map():
+    """hand name -> id of the first book family that lists it"""
+    global _FAMOF
+    if _FAMOF is None:
+        _FAMOF = {}
+        try:
+            for f in E.TR.family_order():
+                for nm in f[4]:
+                    _FAMOF.setdefault(nm, f[0])
+        except Exception:
+            pass
+    return _FAMOF
+
+
+
 class EP:
     """One person's end of the game: what they are being asked, their suggestions, their queue of taps."""
 
@@ -32,6 +62,9 @@ class EP:
         self.auto = False
         self.msg = ""
         self.nextp = False
+        self.frq = 0.0
+        self.isf = False
+        self.fadd = ""
 
 
 class SiamUI:
@@ -69,7 +102,7 @@ class SiamUI:
 
     def on_deal(self):
         self.last = None
-        self.msg, self.mk = "New hand: each of you plays two hands at once.", None
+        self.msg, self.mk = "", None
         for e in self.ep:
             e.nextp = False
         self.push()
@@ -319,14 +352,12 @@ class SiamUI:
             valid &= tb.hand == ep.pins[h]
         need = np.maximum(tb.V - v[None, :], 0).sum(axis=1, dtype=np.int16)
         need = np.where(valid, need, 99)
-        k = min(600, tb.n)
-        sel = np.argpartition(need, k - 1)[:k]
-        sel = sel[np.argsort(need[sel], kind="stable")]
+        idx = np.nonzero(need < 99)[0]
+        sel = idx[np.argsort(need[idx], kind="stable")]
         out, seen = [], set()
         N = E.TR.NAMES
+        famof = fam_map()
         for r in sel:
-            if need[r] >= 99:
-                break
             hi = int(tb.hand[r])
             if hi in seen:
                 continue
@@ -338,8 +369,8 @@ class SiamUI:
                 for k in range(c):
                     tl.append([N[t], 1 if k >= c - int(miss[t]) else 0])      # 1 = still needed
             out.append({"i": hi, "name": E.TR.HANDS[hi][0], "page": E.TR.HANDS[hi][1], "away": int(need[r]),
-                        "tiles": tl, "desc": E.TR.HANDS[hi][4]})
-            if len(out) >= 5:
+                        "tiles": tl, "desc": E.TR.HANDS[hi][4], "f": famof.get(E.TR.HANDS[hi][0], "")})
+            if len(out) >= 200:
                 break
         if len(ep.cache) > 60:
             ep.cache.clear()
@@ -377,9 +408,10 @@ class SiamUI:
                   "disc": [[[N[t], bool(c)] for t, c in sg.disc[q]] for q in (p, o)],
                   "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == p and ep.waiting == "discard") else None,
                   "waiting": ep.waiting, "claim": ep.claim, "kongs": ep.kongs if ep.waiting == "discard" else [],
-                  "wins": ep.wins if ep.waiting == "discard" else [], "msg": self.msg_for(p), "last": last,
+                  "wins": ep.wins if ep.waiting == "discard" else [], "msg": self.msg_for(p), "last": last, "fams": fam_list(),
                   "pins": ep.pins, "auto": ep.auto, "ofish": self.fishing(sg, o), "result": self.result_view(sg, p) if sg.over else None,
-                  "online": self.online, "guest": p == 1, "chat": [[n, t, 1 if q == p else 0] for q, n, t in self.chat[-40:]], "nextp": [self.ep[p].nextp, self.ep[o].nextp]}
+                  "online": self.online, "guest": p == 1, "chat": [[n, t, 1 if q == p else 0] for q, n, t in self.chat[-40:]], "nextp": [self.ep[p].nextp, self.ep[o].nextp],
+                  "fr": {"ok": bool(self.online and 1 in sg.humans and not ep.isf), "name": sg.names[o], "got": bool(time.time() - self.ep[o].frq < 8 and not ep.isf), "fadd": ep.fadd}}
             try:
                 st["coach"] = [self.coach(sg, h, p) if sg.done[p][h] is None else [] for h in (0, 1)]
             except Exception as e:
@@ -464,7 +496,9 @@ def handle(app, act="", a=None, b=None, *x):
     if app.role == "guest":
         if act == "back":
             ui.quit = True
-        elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat"):
+        elif act == "lobby":
+            app.show_lobby()
+        elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat", "frq"):
             try:
                 gs = app.guest
                 if gs and gs.link and gs.link.up():
@@ -488,7 +522,7 @@ def remote_act(app, slot, a):
         return
     try:
         act, x, y = (list(a) + [None, None])[:3]
-        if act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat"):
+        if act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat", "frq"):
             do(app, ui, 1, str(act), x, y)
     except E.Quit:
         raise
@@ -518,6 +552,19 @@ def do(app, ui, p, act, a, b):
             if t and ui.online:
                 ui.chat.append((p, sg.names[p], t))
                 ui.chat = ui.chat[-60:]
+                ui.push()
+        elif act == "frq":
+            o = ui.ep[1 - p]
+            if ui.online and not ep.isf and sg is not None and 1 in sg.humans:
+                if time.time() - o.frq < 8:
+                    ep.isf = o.isf = True
+                    ep.fadd, o.fadd = sg.names[1 - p], sg.names[p]
+                    try:
+                        app.hub.friend_add(sg.names[1])
+                    except Exception as e:
+                        print("friend add problem:", e)
+                else:
+                    ep.frq = time.time()
                 ui.push()
         elif act == "pass":
             ep.q.put(("pass",))
@@ -643,6 +690,7 @@ def run_online(app, ui):
         if app.role == "guest":
             if app.f.get("siam_gstart"):
                 app.f["siam_gstart"] = False
+                ui.running = True
                 show_page(app)
             time.sleep(0.1)
             continue

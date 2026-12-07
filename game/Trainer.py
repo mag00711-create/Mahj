@@ -3017,7 +3017,7 @@ def welcome_html(start=False, extra=""):
     btns = ('<div class="wbtns"><button class="main" onclick="' + js("back") + '">Back to the game</button>'
             "<button onclick=\"openGuide('learn')\">Training guide</button>"
             "<button onclick=\"openGuide('use')\">Guide (how to use the app)</button></div>")
-    return (WELCOME_CSS + '<div class="wel"><h1>Mah Jong</h1>'
+    return (WELCOME_CSS + '<div class="wel"><h1 style="display:none"></h1>'
             '<p class="wtag">An offline British Mah Jong game with a built-in coach, and a practice room for learning the hands.</p>'
             + cards + btns + '</div>')
 
@@ -3782,11 +3782,9 @@ html,body{height:100%;overflow:hidden;background:#1e2b22;font-family:Georgia,"Ti
 <body>
 <div id="stage">
   <div id="row"></div>
-  <h1 id="title"><span class="t1">MAH JONG</span><span class="t2"></span></h1>
+  <h1 id="title"><span class="t1">MAH JONG</span></h1>
   <p id="go"></p>
   <p id="credit" aria-label="by Chris"></p>
-  <button id="skip" type="button">Skip</button>
-  <button id="quit" type="button">Quit</button>
 </div>
 <script>
 var SESS=@@SESS@@;
@@ -3905,10 +3903,6 @@ document.addEventListener('keydown',function(e){
   if(!animDone){jumpEnd(); return;}
   if(ready){finish(SESS.can?'continue':'new');}
 });
-document.getElementById('skip').addEventListener('click',function(e){
-  e.stopPropagation(); autoGo=true; jumpEnd(); updateGo();});
-document.getElementById('quit').addEventListener('click',function(e){
-  e.stopPropagation(); this.textContent='Closing…'; if(window.py_intro_quit){window.py_intro_quit();}});
 play();
 </script>
 </body>

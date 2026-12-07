@@ -1088,6 +1088,9 @@ h1{font-size:26px;margin:0 0 4px;color:#ffd54a}
 .card h3{margin:0 0 8px;font-size:16px;color:#cfe8d6}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid #4d6a57;background:#24402e;color:#fff;padding:8px 14px}
 button:hover{background:#2f5a3f;border-color:#ffd54a}
+button.big.flash{animation:bgflash 1s ease-in-out infinite}
+button.big small.cn{display:block;font-size:12px;font-weight:600;color:#000;margin-top:2px}
+@keyframes bgflash{0%,100%{box-shadow:0 0 6px #19e04a88}50%{box-shadow:0 0 22px 4px #39ff6a;filter:brightness(1.35)}}
 button.big{background:#19e04a;color:#03210b;border-color:#8dffab;font-weight:800;font-size:17px;padding:10px 26px}
 button.big:hover{background:#3df06a}
 button.sm{padding:5px 10px;font-size:13px}
@@ -1151,7 +1154,8 @@ function hostView(){
  t+='<div class="card"><h3>Table rules</h3><div class="st">Everyone plays the same rules: a discard can be claimed for a pung or kong (chows are built from your own tiles), and you win with any hand from the Players\' Companion.</div>'+
   '<div class="row"><label><input type="checkbox" id="aid" '+(h.noaids?'':'checked')+' onchange="net(\'aids\',this.checked?1:0)"> Hints on for everyone</label></div><small>You can change this at any time during the game from the Chat box.</small>'+
   '<div class="row"><label>Time to claim a discard: <select id="tm" onchange="net(\'timer\',this.value)">'+[[0,'No limit (wait for everyone)'],[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds']].map(function(o){return '<option value="'+o[0]+'"'+(h.timer==o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label></div></div>';
- t=t.replace('@@DEALROW@@','<div class="row dealtop"><button class="big" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':(S.siam?'Start Siamese':'Deal the cards')))+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>');
+ var act=h.slots.filter(function(s){return s.state!=='failed'&&s.state!=='dropped'&&s.state!=='rejected';}),lnk=act.filter(function(s){return s.state==='linked'||s.state==='seated';}),flash=!S.inplay&&lnk.length>0;
+ t=t.replace('@@DEALROW@@','<div class="row dealtop"><button class="big'+(flash?' flash':'')+'" onclick="dealGo()">'+(Date.now()-DEALT<8000?'Dealing...':(S.inplay?'Back to the game':(S.siam?'Start Siamese':'Deal the cards')))+(flash?'<small class="cn">'+(lnk.length===act.length?'All players are now connected':lnk.length+' of '+act.length+' connected, others still joining')+'</small>':'')+'</button><button class="lnk" onclick="net(\'back\')">Back to the game screen</button>'+(h.active?'<button class="lnk" onclick="net(\'finish\')">Stop online play</button>':'')+'</div>');
  return t;}
 function joinView(){
  var g=S.guest,t=head('Join a game','Use the invitation code your friend sent you.');
@@ -1167,7 +1171,7 @@ function joinView(){
  else{t+='<div class="msg">Almost there. Send this reply code to '+esc(g.host||'the host')+' (the same chat as the invitation) and keep this page open. When they paste it, you will be connected.</div><textarea id="rep" readonly>'+esc(g.reply)+'</textarea><div class="row"><button class="sm" id="repb" onclick="copy(\'rep\')">Copy</button></div>';
   if(w>=60){t+='<small class="bad" style="display:block;margin-top:6px">Still nothing. If the host sees "Could not connect", ask them for a new invitation and start again. If it keeps failing, one of you may be on a phone hotspot, a work or school network, or another network that blocks direct connections: try a different network.</small>';}}
  if(g.status!=='connected'&&g.status!=='joining'){t+='<div class="st warn">'+esc(g.msg||'')+'</div>';}
- t+='<div class="row"><button class="sm" onclick="net(\'leave\')">Cancel</button></div></div>';
+ t+='<div class="row">'+(S.siam&&S.inplay?'<button class="big" onclick="net(\'back\')">Back to the game</button>':'')+'<button class="sm" onclick="net(\'leave\')">'+(S.siam&&S.inplay?'Leave game':'Cancel')+'</button></div></div>';
  return t;}
 function chooseView(){
  return head(S.siam?'':'Play online with up to 4 friends','')+nameBox()+
