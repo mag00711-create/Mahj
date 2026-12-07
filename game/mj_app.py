@@ -327,6 +327,10 @@ class App:
         if a in ("siam_play", "siam_learn", "siam_online"):
             self.act.put(("siam", a))
             return
+        if a == "siam_back" and self.siam is not None:
+            import mj_siam_app
+            mj_siam_app.show_page(self)
+            return
         if a == "back":
             self.study_open = False
             self.f["learn"] = None
@@ -393,6 +397,7 @@ class App:
         ex("tutor_save", lambda d=None, *x: self.TU.save(d))
         ex("tutor_book", lambda *x: self.TU.book(self.T))
         ex("tutor_play", lambda *x: self.f.__setitem__("tutor_play", True))
+        ex("tutor_show", lambda *x: self.f.__setitem__("tutor_show", True))
         ex("players", lambda *x: self.TU.players_get())
         ex("setplayer", lambda n="", ad=0, *x: self.set_player(n, ad))
         ex("avatar", lambda n="", v=0, *x: self.set_avatar(n, v))
@@ -576,15 +581,19 @@ class App:
         assert f1 in bar and f2 in bar
         bar = bar.replace(f1, "if(window.__pushBody){window.__pushBody();}")
         bar = bar.replace(f2, "return (g?g.offsetHeight:0);")
-        return ("<!doctype html><meta charset='utf-8'>" + T.HEAD_META + "<style>" + T.ADVICE_CSS + mj_page.GAME_CSS + "</style>"
-                + bar + mj_page.GAME_BODY + "<script>" + mj_page.GAME_JS.replace("@@NAMES@@", json.dumps(T.NAMES + ["JK"])) + "</script>")
+        import mj_tour
+        return ("<!doctype html><meta charset='utf-8'>" + T.HEAD_META + "<style>" + T.ADVICE_CSS + mj_page.GAME_CSS + mj_tour.TOUR_CSS + "</style>"
+                + bar + mj_page.GAME_BODY + "<script>" + mj_tour.TOUR_JS + mj_page.GAME_JS.replace("@@NAMES@@", json.dumps(T.NAMES + ["JK"])) + "</script>")
 
-    def go_game(self, ready=False):
+    def go_game(self, ready=False, siamset=False, tour=False):
         self.view = "game"
         self.hold.discard("view")
         h = self.game_html()
         if ready:
-            h = h.replace("var STARTSTEP=", "try{sessionStorage.setItem('mjstep','ready');}catch(e){}var STARTSTEP=", 1)
+            extra = "sessionStorage.setItem('mjsb','1');sessionStorage.setItem('mjmenu','1');" if siamset else ""
+            h = h.replace("var STARTSTEP=", "try{sessionStorage.setItem('mjstep','ready');" + extra + "}catch(e){}var STARTSTEP=", 1)
+        if tour:
+            h = h.replace("var STARTSTEP=", "try{sessionStorage.setItem('mjtour','1');}catch(e){}var STARTSTEP=", 1)
         self.web.set_content(h)
 
     def siam_session(self, mode):
@@ -2189,6 +2198,13 @@ class App:
             self.set["hint"] = 1
             self.save_settings()
             self.go_game()
+            self.emit()
+        if f.pop("tutor_show", False):             # "Show Me How to Play": a fresh easy game with a guided tour of the screen
+            self.set["skill"] = "Beginner"
+            self.set["pace"] = 3
+            self.set["hint"] = 1
+            self.save_settings()
+            self.go_game(tour=True)
             self.emit()
         if f["mj"]:
             f["mj"] = False

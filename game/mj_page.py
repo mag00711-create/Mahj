@@ -1592,6 +1592,41 @@ GAME_CSS += """
 #updp tr.inst td{background:#12402a}
 #updp small{color:#9fd3a8}
 """
+GAME_JS += r"""
+(function(){var sb=null,mn=null;try{sb=sessionStorage.getItem('mjsb');mn=sessionStorage.getItem('mjmenu');}catch(e){}
+ if(!sb){return;}
+ var b=document.createElement('button');b.id='sbk';b.textContent='◀ Back to the Siamese game';
+ b.style.cssText='position:fixed;z-index:99999;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:12px 18px;border-radius:22px;border:2px solid #ffd54a;background:#17301f;color:#fff;font:700 15px system-ui;box-shadow:0 6px 18px #000a';
+ b.onclick=function(){try{sessionStorage.removeItem('mjsb');}catch(e){}if(window.py_learn){py_learn('siam_back');}};
+ document.body.appendChild(b);
+ if(mn){try{sessionStorage.removeItem('mjmenu');}catch(e){}var n=0,t=setInterval(function(){n++;if(typeof menuOpen==='function'&&document.getElementById('lp')){clearInterval(t);menuOpen();}else if(n>40){clearInterval(t);}},300);}
+})();
+"""
+GAME_JS += r"""
+(function(){var t=null;try{t=sessionStorage.getItem('mjtour');}catch(e){}
+ if(!t){return;}try{sessionStorage.removeItem('mjtour');}catch(e){}
+ function q(s){return function(){var e=document.querySelector(s);return e&&e.getBoundingClientRect().width>2?e:null;};}
+ function T(t,el,ms){return {t:t,el:el,ms:ms};}
+ var steps=[
+  T('Welcome! This is a quick tour of the game screen. A fresh game has just been dealt with easy opponents, so nothing here can go wrong. Pause or step through any time.',null),
+  T('Your three opponents are computer players. Their names, the wind they sit at and any sets they pick up show here.',q('#opps')),
+  T('This is the wall: the pile of tiles still to be drawn. When it runs out the hand is a draw.',q('#wallbox')),
+  T('These are your tiles. On your turn you draw one and then throw one away. Choose the tile you can spare; with Hints on, the game outlines tiles you can safely throw.',q('#rack')),
+  T('Sort tiles tidies your rack, and Lock keeps the sets you are building together.',q('#swrows')),
+  T('The advisor looks at your tiles and suggests the book hands you are closest to, with your chance of finishing each.',q('#adv')),
+  T('The Book lists every hand in the Players\' Companion, so you can see what to aim for.',q('#hftab')),
+  T('Hints switch all the training aids on or off, so you can make the game a bigger challenge when you are ready.',q('#miniaids')),
+  T('Autoplay lets the computer play your seat for a while, so you can watch and learn how a hand is built.',q('#mauto')),
+  T('Discards lets you peek at every tile that has been thrown.',q('#mdisc')),
+  T('The menu holds settings, game help and the Learn hub. You can come back to this tour from the Learn to play hub at any time.',q('#menubtn')),
+  T('That is the tour! Now play your first hand. Remember: build a hand from the book, and call "Mah Jong" when it is complete.',null)
+ ];
+ var n=0,kicked=false,iv=setInterval(function(){n++;if(n>150){clearInterval(iv);return;}
+  if(!kicked&&window.py_next&&window.S&&S.phase==='idle'){kicked=true;try{STARTSTEP='ready';}catch(e){}py_next();}
+  if(window.S&&S.phase==='play'&&S.hand&&S.hand.length&&!document.body.classList.contains('starting')&&window.Tour){clearInterval(iv);setTimeout(function(){Tour.run(steps,{title:'Show me'});},1200);}
+ },400);
+})();
+"""
 GAME_JS += """
 var UPD=null,UPDLIST=false,UPDSEL=null,UPDMSG='',UPDAUTO=false;
 function uesc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}

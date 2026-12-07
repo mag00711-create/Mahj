@@ -138,7 +138,7 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 
 BODY = r"""
 <div id="top"><button id="bsmnu">&#9776; Menu</button><button id="blobby" style="display:none">Lobby</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfull" title="Full screen">&#9974;</button><button id="bchat" style="display:none">Chat</button></div>
-<div id="smmnu"><button id="smrules">Rules</button><button id="smlearn">Learn hub (how to play)</button><button id="sminv" style="display:none">Invite a friend</button><button id="smfull">Full screen</button><button id="smleave">Leave game</button></div>
+<div id="smmnu"><button id="smrules">Rules</button><button id="smset">Settings</button><button id="smlearn">Learn hub (how to play)</button><button id="sminv" style="display:none">Invite a friend</button><button id="smfull">Full screen</button><button id="smleave">Leave game</button></div>
 <div id="opp"></div>
 <div id="mid"><div id="main"></div><div id="strip"><button id="pup">&#9650;</button><i></i><i></i><button id="psw" disabled>SWAP</button><button id="pdn">&#9660;</button></div></div>
 <div id="smchat"><div id="smst"></div><div id="smcl"></div><div id="smcin"><input id="smcx" maxlength="200" placeholder="Message" autocomplete="off"><button id="smcs">Send</button></div></div>
@@ -179,7 +179,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function sl(c){return /^\d/.test(c)?c.charAt(1):'H';}
 function tl(c,cls,extra){return '<span class="t s'+sl(c)+(cls?' '+cls:'')+'"'+(extra||'')+'><img src="tiles/'+c+'.png" alt="'+c+'" onerror="this.parentNode.classList.add(\'x\');this.remove()"><b>'+c+'</b></span>';}
 function back(){return '<span class="t back"></span>';}
-function call(){try{var a=[].slice.call(arguments);return window.py_siam.apply(null,a);}catch(e){}}
+var TOUR=false;
+function call(){if(TOUR){return;}try{var a=[].slice.call(arguments);return window.py_siam.apply(null,a);}catch(e){}}
 function sortc(L){return L.slice().sort(function(a,b){return ORD[a]-ORD[b];});}
 var TH=36, mainH0=0;
 function fit(){
@@ -616,6 +617,7 @@ function moveTile(h,i,fromRect){
   var c=L.splice(i,1)[0];O.push(c);var mv=[{c:c,from:fromRect||tileRect(h,i),h:1-h}];sel=null;ms=[];setArr(A,B);trailMoves(mv);
 }
 window.SM=function(a){
+  if(TOUR){return;}
   var was=S0&&S0.rack?JSON.stringify(S0.rack):'';
   S0=a; if(!a.rack){return;}
   if(sel&&sel.i!==undefined&&!S0.rack[sel.h][sel.i]){sel=null;ms=[];}
@@ -684,15 +686,51 @@ $('pup').onclick=function(){page=(page+1)%2;draw();};
 $('pdn').onclick=function(){page=(page+1)%2;draw();};
 $('blobby').onclick=function(){call('lobby');};
 $('smleave').onclick=function(){call('back');};
+$('smset').onclick=function(){try{sessionStorage.setItem('smgroups',JSON.stringify(groups));}catch(e){}call('settings');};
+try{var _g=sessionStorage.getItem('smgroups');if(_g){sessionStorage.removeItem('smgroups');var _gg=JSON.parse(_g);if(_gg&&_gg.length===2){groups=_gg;}}}catch(e){}
 $('smlearn').onclick=function(){$('smrules').click();};
 $('smrules').onclick=function(){$('rulesbox').innerHTML=RULESHTML+'<button class="pri" id="rclose">Got it</button>';$('rules').classList.add('on');$('rclose').onclick=function(){$('rules').classList.remove('on');};};
 window.addEventListener('resize',function(){draw();});
-if(LEARN){
-  $('rulesbox').innerHTML=RULESHTML+LEARNX+'<button class="pri" id="rgo">Start playing</button><button id="rmenu">Back to menu</button>';
-  $('rules').classList.add('on');
-  $('rgo').onclick=function(){$('rules').classList.remove('on');call('go');};
-  $('rmenu').onclick=function(){call('back');};
+
+function tourState(){
+  var A=['1B','2B','3B','4B','5B','6B','7B','8B','9B','5C','5C','5C','E','E'],B=['1C','1C','2O','2O','3B','3B','4C','4C','6O','6O','8B','8B','9C'];
+  var HL=[['Run, Pung & Pair',9,'A run 1 to 9 in one suit, a pung and a pair','runs'],['Wriggly Snake',10,'A run 1 to 9 plus wind pairs','runs'],['Confused Gates',9,'Gates of mixed suits','runs'],['Crazy Chows',15,'Chows in all three suits','chows'],['Triple Chows',16,'Three chows of the same numbers','chows'],['Seven Twins',20,'7 pairs of same numbers in 2 suits','pairs'],['All Pair',21,'Seven pairs, one suit','pairs'],['Windfall',24,'Winds, dragons and a pair','winds'],['Four Winds',25,'A pung of each wind','winds'],['Dragon Pairs',26,'Pairs of dragons and winds','winds'],['Odd Pairs',22,'Pairs of odd numbers','pairs'],['Plain Chows',17,'Plain chows in one suit','chows']];
+  function coach(T){return HL.map(function(h,k){return {i:100+k,name:h[0],page:h[1],away:k+1,desc:h[2],f:h[3],tiles:T.map(function(t,q){return [t,q>=T.length-3-(k%3)?1:0];})};});}
+  return {phase:'play',me:'You',opp:'Opponent',faces:[0,1],wall:61,turn:0,dealer:0,hand_no:1,rack:[A.slice(),B.slice()],sets:[[],[]],done:[null,null],osets:[[],[]],odone:[null,null],ocount:[13,13],disc:[[],[]],drawn:null,waiting:'discard',claim:null,kongs:[],wins:[],msg:'Your turn: tap a tile to throw it away.',last:null,pins:[null,null],auto:false,ofish:[false,false],result:null,online:false,guest:false,chat:[],nextp:[false,false],coach:[coach(A),coach(B)],fams:[['runs','Runs'],['chows','Chows'],['pairs','Pairs'],['winds','Winds']]};
 }
+function tourSteps(){
+  function T(t,el,act,ms){return {t:t,el:el,act:act,ms:ms};}
+  return [
+   T('Welcome! Siamese Mah Jong is for two players, and each of you plays TWO hands at the same time. Watch this short tour, then try it yourself.',null,function(){S0=tourState();cs=[{m:'top',k:0},{m:'top',k:0}];cslot=0;draw();}),
+   T('These are your tiles, split into Hand A (top two lines) and Hand B (bottom two lines). You win by completing both hands.','#main'),
+   T('Your opponent plays two hands as well. You only see the backs of their tiles.','#opp'),
+   T('The little table shows the wall, whose turn it is and who dealt. Every tile that is thrown flies to it and vanishes.','#opp svg'),
+   T('The coach card suggests hands that are closest to your tiles. The number in front of the name is its rank: 1 is the closest hand. The red tiles are the ones you still need.','#coach .cc'),
+   T('"Top 10" shows the ten closest hands. "All hands" lets you browse every hand in the book.','#coach .ctg',function(){cs[0].m='all';cs[0].k=0;drawCoach();}),
+   T('The family buttons jump from family to family (Runs, Chows, Pairs, Winds...). The little arrows at each end step to the previous or next family.','#coach .cfr',function(){coachFamStep(0,1);}),
+   T('Use the small arrows by the count to step through the hands one at a time. On a phone you can simply swipe the card sideways.','#coach .chs',function(){coachStep(0,1);}),
+   T('Press Play to choose a hand to aim for. Choose one for Hand A and one for Hand B, and your cards will take turns showing them.','#coach .pbtn',function(){cs[0].m='top';cs[0].k=0;S0.pins=[S0.coach[0][0].i,S0.coach[1][5].i];drawCoach();}),
+   T('A padlock locks a finished line (or a set you picked up) so it stays together. Locked tiles can\'t be thrown or swapped until you unlock them.','#pg .pl:not(.off)',function(){}),
+   T('To swap tiles between your hands, tap some tiles in Hand A and the same number in Hand B, then press SWAP. Dragging a tile onto the other hand moves it across.','#strip',function(){var A=S0.rack[0].slice(),B=S0.rack[1].slice(),c=A.indexOf('E');var mv=[{c:'E',from:tileRect(0,c),h:1}];A.splice(c,1);B.push('E');setArr(A,B);trailMoves(mv);}),
+   T('To throw a tile away, tap it and press Throw away, or drag it onto the little table. It flies there and vanishes in a puff of smoke.','#opp svg',function(){var A=S0.rack[0].slice(),c=A.indexOf('5C');throwFrom=tileRect(0,c);fly({tile:'5C',by:0});}),
+   T('Your opponent throws tiles too. You may claim a thrown tile for either hand to make a pung or kong, or to go out. There are no chows in Siamese.','#opp',function(){fly({tile:'3O',by:1});}),
+   T('When both hands are complete you win. If the wall runs out first, the player with more completed hands wins. That is the basic game: enjoy it!',null,function(){})
+  ];
+}
+function tourEnd(){
+  TOUR=false;S0=null;
+  ['opp','main','bar','coach','strip'].forEach(function(i){var e=$(i);if(e){e.innerHTML='';}});
+  learnMenu();
+}
+function learnMenu(){
+  $('rulesbox').innerHTML='<h3>Learn Siamese</h3><p>Two ways to learn. <b>Read me</b> explains the rules in writing. <b>Show me</b> plays a short demonstration with pop-up notes. You can pause it, step through it or leave it at any time.</p><button class="pri" id="lsm">Show me</button><button id="lrd">Read me</button><button id="lgo">Start playing</button><button id="lbk">Back to menu</button>';
+  $('rules').classList.add('on');
+  $('lsm').onclick=function(){$('rules').classList.remove('on');TOUR=true;Tour.run(tourSteps(),{title:'Show me',onend:tourEnd});};
+  $('lrd').onclick=function(){$('rulesbox').innerHTML=RULESHTML+LEARNX+'<button class="pri" id="rgo">Start playing</button><button id="rback">Back</button>';$('rgo').onclick=function(){$('rules').classList.remove('on');call('go');};$('rback').onclick=learnMenu;};
+  $('lgo').onclick=function(){$('rules').classList.remove('on');call('go');};
+  $('lbk').onclick=function(){call('back');};
+}
+if(LEARN){learnMenu();}
 setTimeout(function(){call('ready');},50);
 """
 
@@ -703,5 +741,6 @@ def page(learn=False):
     names = E.TR.NAMES + ["JK"]
     js = (JS.replace("@@NAMES@@", json.dumps(names)))
     pre = "var LEARN=%s;var RULESHTML=%s;var LEARNX=%s;" % ("true" if learn else "false", json.dumps(RULES), json.dumps(LEARN_EXTRA))
+    import mj_tour
     return ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-            "<title>Siamese</title><style>" + CSS + "</style></head><body>" + BODY + "<script>" + pre + js.replace("</", "<\\/") + "</script></body></html>")
+            "<title>Siamese</title><style>" + CSS + mj_tour.TOUR_CSS + "</style></head><body>" + BODY + "<script>" + mj_tour.TOUR_JS + pre + js.replace("</", "<\\/") + "</script></body></html>")

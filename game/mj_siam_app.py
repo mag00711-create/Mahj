@@ -498,6 +498,8 @@ def handle(app, act="", a=None, b=None, *x):
             ui.quit = True
         elif act == "lobby":
             app.show_lobby()
+        elif act == "settings":
+            app.go_game(ready=True, siamset=True)
         elif act in ("ready", "discard", "kong", "mahjong", "claim", "win", "pass", "next", "arr", "pin", "chat", "frq"):
             try:
                 gs = app.guest
@@ -511,6 +513,9 @@ def handle(app, act="", a=None, b=None, *x):
     if act == "lobby":
         app.lobby_on = True
         app.show_lobby()
+        return
+    if act == "settings":
+        app.go_game(ready=True, siamset=True)
         return
     do(app, ui, 0, act, a, b)
 

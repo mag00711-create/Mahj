@@ -600,6 +600,7 @@ function renderView(){var c=$('tcard'),h='';if(VIEW.indexOf('lh')!=0){LHAFTER=nu
  else if(VIEW=='su'){h=suRender(ARG);}else if(VIEW.indexOf('lh')==0){h=lhRender(VIEW,ARG);}else{return;}
  c.innerHTML=G(h);if(LHAFTER){var f=LHAFTER;LHAFTER=null;f();}}
 function welcome(){var nu=nextUp(),h='<h2>Learn to play hub</h2><p>A short set-up section, then five stages, in order. Follow them down the menu on the left, or jump to any stage you like. Hover over an underlined word any time for a short explanation.</p>';
+ h+='<div class="hrow" style="margin:10px 0"><div><b>Show Me How to Play</b><br><span style="color:#b9c9bd;font-size:15px">A guided tour of the game screen: it deals a fresh easy game and explains each part with pop-up notes. Pause, step or leave any time.</span></div><button class="tgo" onclick="if(window.py_tutor_show){py_tutor_show();}">Show me</button></div>';
  h+=nu?'<div class="hrow" style="margin:10px 0"><div><b>Up next</b><br><span style="color:#b9c9bd;font-size:15px">'+nu.t+'</span></div><button class="tgo" onclick="'+nu.go+'">Continue &rarr;</button></div>':'<div class="hrow" style="margin:10px 0"><div><b>You have finished the whole path.</b><br><span style="color:#b9c9bd;font-size:15px">Keep your badges fresh with the daily review, and play often.</span></div></div>';
  if(lhTotals().due>0){h+=lhDueBox();}
  h+='<div class="stgrid">'+(window.suCard?suCard():'');
