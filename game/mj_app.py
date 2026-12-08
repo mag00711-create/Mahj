@@ -299,6 +299,7 @@ class App:
         self.role = None                   # None (own table, possibly hosting), or "guest" (playing at someone else's table)
         self.guest = None
         self.meta, self.ready_me = None, False
+        self.demo = False
         self.gchat = []
         self.lobby, self.lobby_msg = "choose", ""
         self.lobby_on = False
@@ -324,7 +325,7 @@ class App:
         """Practice-page buttons. 'Back to the game' is acted on at once (it must never wait behind a slow
         calculation or another click); everything else is queued for the main loop."""
         a = str(a)
-        if a in ("siam_play", "siam_learn", "siam_online"):
+        if a in ("siam_play", "siam_learn", "siam_online", "siam_tour"):
             self.act.put(("siam", a))
             return
         if a == "siam_back" and self.siam is not None:
@@ -340,6 +341,24 @@ class App:
             except Exception:
                 pass
         self.f["learn"] = a
+
+    def tours_for_cur(self):
+        nm = ""
+        try:
+            nm = self.TU.players_get()["cur"] or ""
+        except Exception:
+            pass
+        d = (self.set.get("tours") or {}).get(nm, {})
+        return {"name": nm, "n": int(d.get("n", 0)), "s": int(d.get("s", 0))}
+
+    def tour_mark(self, kind, act):
+        """kind 'n' (classic) or 's' (Siamese); act 'done' (seen it) or 'never' (don't show again)"""
+        nm = self.tours_for_cur()["name"]
+        if not nm or kind not in ("n", "s"):
+            return
+        t = self.set.setdefault("tours", {})
+        t.setdefault(nm, {})[kind] = 1 if act == "done" else 2
+        self.save_settings()
 
     def save_settings(self):
         try:
@@ -398,6 +417,7 @@ class App:
         ex("tutor_book", lambda *x: self.TU.book(self.T))
         ex("tutor_play", lambda *x: self.f.__setitem__("tutor_play", True))
         ex("tutor_show", lambda *x: self.f.__setitem__("tutor_show", True))
+        ex("tour", lambda k=None, a=None, *x: (self.tour_mark(k, a), self.emit()))
         ex("players", lambda *x: self.TU.players_get())
         ex("setplayer", lambda n="", ad=0, *x: self.set_player(n, ad))
         ex("avatar", lambda n="", v=0, *x: self.set_avatar(n, v))
@@ -483,6 +503,8 @@ class App:
                     raise E.Quit
             if self.mj_win:
                 return ("mj",)
+            if self.demo and self.role != "guest":
+                return ("demo",)
             try:
                 a = self.act.get(timeout=0.1)
             except queue.Empty:
@@ -512,7 +534,7 @@ class App:
         if self.phase == "play" and g.turn == 0 and g.drawn is not None:
             drawn = N[g.drawn]
         st = {
-            "undo": self.undoable, "ver": self._version(), "opts": dict(self.set, learned=self._learned(), hint=1 if self.aids_on() else 0), "me": (g.names[0] if self.online_any() else (self.TU.players_get()["cur"] or "You")), "needname": not self.TU.players_get()["cur"], "playing": self.playing_info(), "slow": bool(self.slow_offer and not self.set.get("light")), "famglow": (self.famglow if self.aids_on() else []), "shared": self.TU.shared_exists(), "ver": self._version(), "tmode": int(T.LD["mode"]), "phase": self.phase, "busy": self.busy, "paused": "user" in self.hold,
+            "undo": self.undoable, "ver": self._version(), "opts": dict(self.set, learned=self._learned(), hint=1 if self.aids_on() else 0), "me": (g.names[0] if self.online_any() else (self.TU.players_get()["cur"] or "You")), "needname": not self.TU.players_get()["cur"], "tours": self.tours_for_cur(), "playing": self.playing_info(), "slow": bool(self.slow_offer and not self.set.get("light")), "famglow": (self.famglow if self.aids_on() else []), "shared": self.TU.shared_exists(), "ver": self._version(), "tmode": int(T.LD["mode"]), "phase": self.phase, "busy": self.busy, "paused": "user" in self.hold,
             "hand_no": g.hand_no, "wall": max(g.wall_left(), 0) if g.wall else 0, "dealer": g.dealer, "turn": g.turn,
             "winds": [WL[(p - g.dealer) % 4] for p in range(4)], "fish": self.fish_list(), "names": g.names, "faces": g.faces,
             "conc": conc, "hand": hand, "drawn": drawn, "sets": sets, "disc": disc,
@@ -600,7 +622,7 @@ class App:
         """Siamese from the Ready to play screen; the Menu button there brings us back here."""
         import mj_siam_app
         try:
-            mj_siam_app.run(self, mode == "siam_learn", mode == "siam_online")
+            mj_siam_app.run(self, mode in ("siam_learn", "siam_tour"), mode == "siam_online", mode == "siam_tour")
         finally:
             self.siam = None
             self.siam_online = False
@@ -1208,6 +1230,30 @@ class App:
             self.g.bots[0] = None
         self.emit()
 
+    def auto_ok(self):
+        if self.demo and self.role != "guest" and not self.hub.online():
+            self.demo = False
+            self.autoplay = False
+        return bool(self.demo or (self.autoplay and not self.online_any()))
+
+    def set_demo(self, on):
+        on = bool(on) and self.role != "guest" and self.hub.online()
+        if on == self.demo:
+            return
+        self.demo = on
+        self.autoplay = on
+        if not on:
+            self.act.put(("noop",))
+            self.hub.dbots = {}
+            if self.g is not None and 0 in self.g.humans:
+                self.g.bots[0] = None
+        try:
+            self.hub.add_chat("", "The host turned demo mode " + ("on: the computer plays every seat so everyone can watch." if on else "off: you are back in control."), "s")
+        except Exception:
+            pass
+        self.hub.send_meta()
+        self.emit()
+
     def _abot(self, g):
         b = g.bots[0]
         if b is None:
@@ -1267,13 +1313,13 @@ class App:
         self.say = {}
         self.emit()
         while True:
-            if self.autoplay and not self.online_any():
-                self.msg = "Autoplay is on:\nthe computer is\nplaying for you."
+            if self.auto_ok():
+                self.msg = "Demo mode: the computer is\nplaying every seat." if self.demo else "Autoplay is on:\nthe computer is\nplaying for you."
                 self._auto_target(g)
                 self.emit()
                 self._auto_pause(max(0.5, self.tt() * 1.5))
                 self._auto_target(g)
-                if self.aids_on():
+                if self.aids_on() and not self.demo:
                     self._auto_calc_wait()
                     self._auto_pause(0.8)        # lets the page swap to a better hand if the chosen one cannot be completed
                     self._auto_calc_wait()
@@ -1330,7 +1376,7 @@ class App:
         self.waiting = "claim"
         self.canwin = True
         self.msg = ""
-        if self.auto_win() or (self.autoplay and not self.online_any()):                 # Hints on: take the winning discard at once
+        if self.auto_win() or self.auto_ok():                 # Hints on: take the winning discard at once
             self.claim = None
             self.waiting = None
             self.canwin = False
@@ -1339,6 +1385,8 @@ class App:
         self.emit()
         while True:
             a = self.get_action()
+            if a[0] == "demo":
+                return self.human_win_claim(g, t, frm)
             if a[0] == "claim" and a[1] in ("win", "pass"):
                 k = a[1]
                 break
@@ -1354,7 +1402,7 @@ class App:
         self.waiting = "claim"
         self.msg = ""
         self.emit()
-        if self.autoplay and not self.online_any():
+        if self.auto_ok():
             self._auto_pause(max(0.4, self.tt()))
             try:
                 ans = self._abot(g)._claim(t, o) if self.autoplay else None
@@ -1370,6 +1418,8 @@ class App:
             return ans
         while True:
             a = self.get_action()
+            if a[0] == "demo":
+                return self.human_claim(g, t, frm, o, wins)
             if a[0] == "claim" and (a[1] == "pass" or (a[1] in ("pung", "kong") and o.get(a[1]))):
                 k = a[1]
                 break
@@ -1447,11 +1497,11 @@ class App:
             na = bool(self.guest.noaids)
             return {"role": "guest", "host": self.guest.host, "aids": not na, "locked": na, "ready": m.get("ready", []),
                     "ready_me": self.ready_me, "rules": m.get("rules") or self.guest.rules,
-                    "me": m.get("me") or self.guest.name, "humans": m.get("humans") or []}
+                    "me": m.get("me") or self.guest.name, "humans": m.get("humans") or [], "demo": bool(m.get("demo")), "fr": m.get("fr") or {}}
         if self.hub.active():
             return {"role": "host", "aids": not self.hub.noaids, "locked": bool(self.hub.noaids), "ready": self.hub.ready_list(),
                     "rules": mj_online.rules_lines(self.hub.noaids, self.hub.timer),
-                    "me": self.hub.host_name(), "humans": self.hub.humans()}
+                    "me": self.hub.host_name(), "humans": self.hub.humans(), "demo": bool(self.demo), "fr": self.hub.fr_for(self.hub.host_name())}
         return None
 
     def fish_list(self):
@@ -1539,6 +1589,16 @@ class App:
         import mj_siam_app
         mj_siam_app.remote_act(self, slot, a)
 
+    def friend_got(self, fa):
+        try:
+            import mj_online
+            fa = mj_online.clean_name(fa, "")
+            if fa:
+                fl = [f for f in mj_online.load_friends() if f.lower() != fa.lower()]
+                mj_online.save_friends([fa] + fl)
+        except Exception:
+            pass
+
     def siam_guest_state(self, st):
         if self.siam is not None and self.view == "siam" and st:
             try:
@@ -1623,6 +1683,14 @@ class App:
             elif act == "aids":
                 h.set_aids(bool(int(a)))
                 self.emit()
+            elif act == "frq":
+                if self.role == "guest":
+                    if gs and gs.link and gs.link.up():
+                        gs.link.send({"t": "frq", "to": str(a)})
+                else:
+                    h.frq(h.host_name(), str(a))
+            elif act == "demo" and self.role != "guest":
+                self.set_demo(int(a or 0))
             elif act == "timer":
                 h.timer = max(0, min(120, int(a or 0)))
             elif act == "start" and self.siam is not None:
@@ -1729,9 +1797,9 @@ class App:
                     self.phase = "over"
                     self.emit()
                     while True:
-                        if self.autoplay and not self.online_any():
+                        if self.auto_ok():
                             self._auto_pause(3.0)
-                            if self.autoplay:
+                            if self.auto_ok():
                                 a = ("next",)
                                 break
                         a = self.get_action()
@@ -2203,6 +2271,7 @@ class App:
             self.set["skill"] = "Beginner"
             self.set["pace"] = 3
             self.set["hint"] = 1
+            self.tour_mark("n", "done")
             self.save_settings()
             self.go_game(tour=True)
             self.emit()

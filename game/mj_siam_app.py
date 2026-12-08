@@ -73,6 +73,7 @@ class SiamUI:
     def __init__(self, app, practice=False):
         self.app = app
         self.ep = [EP(), EP()]
+        self.demo = False
         self.msg = ""
         self.mk = None
         self.dmv = None
@@ -94,7 +95,21 @@ class SiamUI:
 
     @property
     def auto(self):
-        return self.ep[0].auto
+        return self.ep[0].auto or self.demo
+
+    def isauto(self, p):
+        if self.demo and not (self.online and 1 in self.sg.humans):
+            self.demo = False
+        return bool(self.demo or (self.ep[p].auto and p == 0))
+
+    def set_demo(self, on):
+        on = bool(on) and self.online and self.sg is not None and 1 in self.sg.humans
+        if on == self.demo:
+            return
+        self.demo = on
+        for e in self.ep:
+            e.q.put(("auto",))
+        self.push()
 
     def log(self, m):
         self.msg, self.mk = m, None
@@ -240,7 +255,7 @@ class SiamUI:
 
     def s_turn(self, sg, kongs, wins, p=0):
         ep = self.ep[p]
-        if ep.auto and p == 0:
+        if self.isauto(p):
             ep.waiting = None
             self.push()
             return self.auto_turn(sg, kongs, p)
@@ -256,7 +271,7 @@ class SiamUI:
                 if a[0] == "drop":
                     ep.waiting = None
                     return self.auto_turn(sg, kongs, p)
-                if a[0] == "auto" and ep.auto and p == 0:
+                if a[0] == "auto" and self.isauto(p):
                     ep.waiting = None
                     return self.auto_turn(sg, kongs, p)
                 sgp = sg.pool(p)
@@ -276,7 +291,7 @@ class SiamUI:
 
     def s_claim(self, sg, t, frm, o, p=0):
         ep = self.ep[p]
-        if ep.auto and p == 0:
+        if self.isauto(p):
             a = sg.bots[p].claim(t, o)
             return (a[0], a[1]) if a else None
         ep.waiting = "claim"
@@ -290,7 +305,7 @@ class SiamUI:
                 ep.waiting, ep.claim = None, None
                 r = sg.bots[p].claim(t, o)
                 return (r[0], r[1]) if r else None
-            if a[0] == "auto" and ep.auto and p == 0:
+            if a[0] == "auto" and self.isauto(p):
                 ep.waiting, ep.claim = None, None
                 r = sg.bots[p].claim(t, o)
                 return (r[0], r[1]) if r else None
@@ -305,7 +320,7 @@ class SiamUI:
 
     def s_win_claim(self, sg, t, frm, wins, p=0):
         ep = self.ep[p]
-        if ep.auto and p == 0:
+        if self.isauto(p):
             ep.pick = 0
             return sg.bots[p].accept_win(wins)
         ep.waiting = "claim"
@@ -318,7 +333,7 @@ class SiamUI:
                 ep.waiting, ep.claim = None, None
                 ep.pick = 0
                 return sg.bots[p].accept_win(wins)
-            if a[0] == "auto" and ep.auto and p == 0:
+            if a[0] == "auto" and self.isauto(p):
                 ep.waiting, ep.claim = None, None
                 ep.pick = 0
                 return sg.bots[p].accept_win(wins)
@@ -409,7 +424,7 @@ class SiamUI:
                   "drawn": N[sg.drawn] if (sg.drawn is not None and sg.turn == p and ep.waiting == "discard") else None,
                   "waiting": ep.waiting, "claim": ep.claim, "kongs": ep.kongs if ep.waiting == "discard" else [],
                   "wins": ep.wins if ep.waiting == "discard" else [], "msg": self.msg_for(p), "last": last, "fams": fam_list(),
-                  "pins": ep.pins, "auto": ep.auto, "ofish": self.fishing(sg, o), "result": self.result_view(sg, p) if sg.over else None,
+                  "pins": ep.pins, "auto": ep.auto, "demo": bool(self.demo), "ofish": self.fishing(sg, o), "result": self.result_view(sg, p) if sg.over else None,
                   "online": self.online, "guest": p == 1, "chat": [[n, t, 1 if q == p else 0] for q, n, t in self.chat[-40:]], "nextp": [self.ep[p].nextp, self.ep[o].nextp],
                   "fr": {"ok": bool(self.online and 1 in sg.humans and not ep.isf), "name": sg.names[o], "got": bool(time.time() - self.ep[o].frq < 8 and not ep.isf), "fadd": ep.fadd}}
             try:
@@ -517,6 +532,12 @@ def handle(app, act="", a=None, b=None, *x):
     if act == "settings":
         app.go_game(ready=True, siamset=True)
         return
+    if act == "demo":
+        ui.set_demo(int(a or 0))
+        return
+    if act == "tourdone":
+        app.tour_mark("s", "done")
+        return
     do(app, ui, 0, act, a, b)
 
 
@@ -538,6 +559,8 @@ def remote_act(app, slot, a):
 def do(app, ui, p, act, a, b):
     sg = ui.sg
     ep = ui.ep[p]
+    if ui.demo and act in ("discard", "kong", "mahjong", "claim", "win", "pass", "arr", "pin"):
+        return
     try:
         if act == "ready":
             if p == 0:
@@ -611,7 +634,7 @@ def wait_next(ui, sg):
         ui.chk()
         ui.refresh(sg)
         humans = [p for p in (0, 1) if p in sg.humans]
-        if ui.ep[0].auto and not ui.online and time.time() > end:
+        if (ui.demo or (ui.ep[0].auto and not ui.online)) and time.time() > end:
             return
         for p in humans:
             try:
@@ -652,7 +675,7 @@ def show_page(app, learn=False):
     app.web.set_content(mj_siam_page.page(learn))
 
 
-def run(app, learn=False, online=False):
+def run(app, learn=False, online=False, tour=False):
     init_idx()
     ui = SiamUI(app)
     app.siam = ui
@@ -671,7 +694,7 @@ def run(app, learn=False, online=False):
             if app.f["quit"] or app.web.closed.is_set():
                 app.shutdown()
             return
-        app.web.set_content(mj_siam_page.page(learn))
+        app.web.set_content(mj_siam_page.page(learn, tour))
         while learn and not app.f.get("siam_go"):          # the Learn screen: wait for "Start playing"
             if app.f["quit"] or app.web.closed.is_set() or ui.quit:
                 break

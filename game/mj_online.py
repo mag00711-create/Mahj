@@ -158,6 +158,9 @@ class Hub:
         self.timer = 0                  # seconds a person may think about a claim (0 = no limit)
         self.canwin = {}
         self.ans = {}
+        self.frqs = {}
+        self.fdone = set()
+        self.dbots = {}
         self.aid = 0
         self.name = load_name()
         self.myface = 0
@@ -256,6 +259,48 @@ class Hub:
         fl = [f for f in load_friends() if f.lower() != name.lower()]
         save_friends([name] + fl)
 
+    def frq(self, frm, to):
+        """Two people at the table each press the other's friend box: both add each other."""
+        frm, to = str(frm), str(to)
+        if not frm or not to or frm == to:
+            return
+        names = [self.host_name()] + [s.name for s in self.seated().values()]
+        if frm not in names or to not in names:
+            return
+        now = time.time()
+        key = frozenset((frm, to))
+        if key in self.fdone:
+            return
+        self.frqs[(frm, to)] = now
+        if now - self.frqs.get((to, frm), 0) < 90:
+            self.fdone.add(key)
+            for me, other in ((frm, to), (to, frm)):
+                if me == self.host_name():
+                    self.friend_add(other)
+                else:
+                    for s in self.seated().values():
+                        if s.name == me and s.link.up():
+                            s.link.send({"t": "fadd", "name": other})
+        self.send_meta()
+        self.push()
+
+    def fr_for(self, me):
+        now = time.time()
+        out = {}
+        names = [self.host_name()] + [s.name for s in self.seated().values()]
+        for x in names:
+            if x == me:
+                continue
+            if frozenset((me, x)) in self.fdone:
+                out[x] = "done"
+            elif now - self.frqs.get((me, x), 0) < 90:
+                out[x] = "asked"
+            elif now - self.frqs.get((x, me), 0) < 90:
+                out[x] = "got"
+            else:
+                out[x] = ""
+        return out
+
     def friend_del(self, name):
         save_friends([f for f in load_friends() if f.lower() != str(name).lower()])
 
@@ -347,6 +392,8 @@ class Hub:
                         changed = True
                     elif t == "chat":
                         self.add_chat(s.name, str(m.get("x", ""))[:200], "c", m.get("to") or None)
+                    elif t == "frq":
+                        self.frq(s.name, str(m.get("to", "")))
                     elif t == "set":
                         na, nl = bool(m.get("aids")), bool(m.get("auto"))
                         if s.state in ("seated", "linked"):
@@ -452,7 +499,7 @@ class Hub:
             rot[hostix]["ms"] = int(sl.link.rtt * 1000)         # how fast the host is for this friend
         wt = self.wait_name if (self.wait_seat is not None and self.wait_seat != seat) else ""
         return {"t": "meta", "info": rot, "ready": self.ready_list(), "wait": wt, "noaids": self.noaids,
-                "humans": self.humans(), "me": sl.name if sl else "", "rules": rules_lines(self.noaids, self.timer)}
+                "humans": self.humans(), "demo": bool(self.app.demo), "fr": self.fr_for(sl.name if sl else ""), "me": sl.name if sl else "", "rules": rules_lines(self.noaids, self.timer)}
 
     def send_meta(self):
         self.last_meta = time.time()
@@ -580,7 +627,7 @@ class Hub:
         return self.online()
 
     # ---- asking a remote person
-    def rpc(self, sl, msg, timeout=None):
+    def rpc(self, sl, msg, timeout=None, demo_ok=False):
         self.aid += 1
         i = self.aid
         msg["id"] = i
@@ -593,6 +640,9 @@ class Hub:
             if ent[0].wait(0.1):
                 self.ans.pop(i, None)
                 return ent[1]
+            if demo_ok and self.app.demo:
+                self.ans.pop(i, None)
+                return "demo"
             if sl.link.state == "down" or sl.dropped:
                 self.ans.pop(i, None)
                 return None
@@ -626,7 +676,37 @@ class Hub:
         self.wait_name = f"Waiting for {self.app.g.names[seat]}..." if on else ""
         self.send_meta()
 
+    def _dbot(self, g, seat):
+        b = self.dbots.get(seat)
+        if b is None or getattr(b, "hn", None) != g.hand_no:
+            b = E.Bot(g, seat, "Hard")
+            b.new_hand()
+            b.hn = g.hand_no
+            self.dbots[seat] = b
+        b.rows = None
+        return b
+
+    def demo_turn(self, g, opts, seat):
+        self.app._auto_pause(max(0.5, self.app.tt() * 1.5))
+        try:
+            if self.canwin.get(seat):
+                wins = E.winning_hands(g.vec(seat), g.wind_of(seat), g.emask(seat), g.any_exposed(seat), False)
+                if wins:
+                    return ("mahjong", wins)
+            act = self._dbot(g, seat).turn(opts)
+            if act and act[0] == "kong" and act[1] in opts:
+                return ("kong", act[1])
+            if act and act[0] == "discard" and act[1] in g.conc[seat]:
+                return ("discard", act[1])
+        except E.Quit:
+            raise
+        except Exception:
+            pass
+        return ("discard", g.conc[seat][-1])
+
     def human_turn(self, g, opts, seat=0):
+        if seat != 0 and self.app.demo:
+            return self.demo_turn(g, opts, seat)
         if seat == 0:
             self._announce(0, True)
             try:
@@ -639,7 +719,10 @@ class Hub:
                 self.drop_seat(seat)
                 return g.bots[seat].turn(opts)
             self._waiting(seat)
-            a = self.rpc(s, {"t": "turn", "opts": list(opts), "wins": bool(self.canwin.get(seat)), "v": view_for(g, seat)})
+            a = self.rpc(s, {"t": "turn", "opts": list(opts), "wins": bool(self.canwin.get(seat)), "v": view_for(g, seat)}, None, True)
+            if a == "demo":
+                self._waiting(seat, False)
+                return self.demo_turn(g, opts, seat)
             if a is None:
                 self.drop_seat(seat)
                 self._waiting(seat, False)
@@ -665,6 +748,8 @@ class Hub:
         return self.online()
 
     def goulash_pick(self, g, step, p, partner):
+        if self.app.demo:
+            return g.pick_swap(p)
         if p == 0 and not self.online():
             return g.pick_swap(0)
         if p == 0:
@@ -700,6 +785,8 @@ class Hub:
         return self.app.on_goulash_done()
 
     def human_win_claim(self, g, t, frm, seat=0):
+        if seat != 0 and self.app.demo:
+            return self.demo_win(g, t, seat)
         if seat == 0:
             if self.app.auto_win():
                 return self.app.human_win_claim(g, t, frm)
@@ -713,14 +800,32 @@ class Hub:
             self.drop_seat(seat)
             return False
         self._waiting(seat)
-        a = self.rpc(s, {"t": "wincl", "tile": t, "frm": self._rot(seat, frm)}, self.timer or None)
+        a = self.rpc(s, {"t": "wincl", "tile": t, "frm": self._rot(seat, frm)}, self.timer or None, True)
         self._waiting(seat, False)
+        if a == "demo":
+            return self.demo_win(g, t, seat)
         if a is None:
             self.drop_seat(seat)
             return False
         return a is True or a == "win"
 
+    def demo_win(self, g, t, seat):
+        self.app._auto_pause(max(0.4, self.app.tt()))
+        return True
+
+    def demo_claim(self, g, t, o, seat):
+        self.app._auto_pause(max(0.4, self.app.tt()))
+        try:
+            ans = self._dbot(g, seat)._claim(t, o)
+        except E.Quit:
+            raise
+        except Exception:
+            ans = None
+        return ans if ans in ("pung", "kong") and o.get(ans) else "pass"
+
     def human_claim(self, g, t, frm, o, wins, seat=0):
+        if seat != 0 and self.app.demo:
+            return self.demo_claim(g, t, o, seat)
         if seat == 0:
             self._announce(0, True)
             try:
@@ -732,8 +837,10 @@ class Hub:
             self.drop_seat(seat)
             return "pass"
         self._waiting(seat)
-        a = self.rpc(s, {"t": "claim", "tile": t, "frm": self._rot(seat, frm), "pung": bool(o["pung"]), "kong": bool(o["kong"])}, self.timer or None)
+        a = self.rpc(s, {"t": "claim", "tile": t, "frm": self._rot(seat, frm), "pung": bool(o["pung"]), "kong": bool(o["kong"])}, self.timer or None, True)
         self._waiting(seat, False)
+        if a == "demo":
+            return self.demo_claim(g, t, o, seat)
         if a is None:
             self.drop_seat(seat)
             return "pass"
@@ -858,6 +965,8 @@ class Guest:
                     self.push()
                 elif t == "chat":
                     self.app.add_chat(m.get("n", ""), m.get("x", ""), m.get("k", "c"), m.get("to"))
+                elif t == "fadd":
+                    self.app.friend_got(m.get("name", ""))
                 elif t == "sst":
                     self.app.siam_guest_state(m.get("s"))
                 elif t == "siam":

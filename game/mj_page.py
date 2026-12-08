@@ -403,8 +403,15 @@ body.hfopen #hfp{transform:none}
 #dsc .dh{font-size:11px;color:#9fd3a8;margin-bottom:3px;letter-spacing:.05em}
 #setup{display:none;max-width:760px;margin:10px auto 0;padding:14px 22px 16px;background:#243629;border:2px solid #4d6a57;border-radius:14px;text-align:center}
 #setup.on{display:block}
-body.starting #tbhot,body.starting #game,body.starting #advtop,body.starting #adv,body.starting #catalog,body.starting .btmcredit,body.starting #rectab,body.starting #ltools,body.starting #dsc{display:none !important}
+body.starting #phpos,body.starting #tbhot,body.starting #game,body.starting #advtop,body.starting #adv,body.starting #catalog,body.starting .btmcredit,body.starting #rectab,body.starting #ltools,body.starting #dsc{display:none !important}
 body.starting #setup{margin-top:4vh}
+.offer{background:#1d3a2a;border:2px solid #ffd54a;border-radius:14px;padding:8px 10px;margin:0 0 10px;text-align:left}
+.offer .oh{font-weight:700;color:#ffd54a;margin-bottom:4px}
+.offer .ofr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;border-top:1px solid #2f5a42}
+.offer .oft{flex:1;min-width:150px}.offer .oft small{display:block;color:#b9c9bd;font-size:12px}
+.offer button{border-radius:12px;border:1px solid #4d7a62;background:#2a4637;color:#fff;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.offer button.ofg{background:#ffd54a;color:#1c2a20;border-color:#ffd54a;font-weight:700}
+.offer .ol{display:block;text-align:right;font-size:12px;color:#9fd3a8;text-decoration:underline;cursor:pointer;margin-top:3px}
 #setup h2{margin:0 0 4px;color:#ffd54a;font-size:24px}
 #setup p{margin:4px 0 6px;color:#dfece3;font-size:14px}
 #setup .seg{justify-content:center}
@@ -485,7 +492,7 @@ GAME_BODY = """
 <div class="btmcredit">Mah Jong Trainer &middot; &copy; 2026 Chris B (Mag00711@gmail.com). All rights reserved.</div>
 <div id="rectab" onclick="if(window.__tbShow){__tbShow();}" title="Show my record and session wins">My Record</div><div id="ltools"><div id="lbox" title="Shows when the game is busy working out your hands and locked sets. Green flashing means it is ready."><div id="llab">FINDING HANDS</div><div id="lmeter"></div></div></div><div id="rtools"><div id="sidecol"><button id="mlearn" class="sbtn" title="Go to the Learning Hub" onclick="if(!(S&&S.online)&&window.py_learn){py_learn('tutor');}">Learn</button><button id="mdisc" class="sbtn" title="Hover to peek at every discard. Click to keep it open, click again to close.">Discards</button><button id="mtheme" class="sbtn" title="Colour theme: click for the next one, hold to choose from a list"><span class="thsw"></span>Colour</button><button id="miniaids" class="sbtn" title="Hints on / off (same switch as in the menu)">Hints <i></i></button><button id="mfull" class="sbtn" title="Full screen on / off">&#9974;</button><div id="udrow"><button id="mdn" class="sbtn" title="Jump down to the pung hands">&#9660;</button><button id="mup" class="sbtn" title="Back to the top">&#9650;</button></div><button id="menubtn" class="sbtn" title="Menu (or press M)" aria-label="Menu"><svg viewBox="0 0 24 24" width="18" height="16" preserveAspectRatio="xMidYMid meet"><path d="M3 6h18M3 12h18M3 18h18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button><button id="mredeal" class="sbtn" title="Throw this hand in and deal fresh tiles to everyone" onclick="nhAsk(true)">Redeal</button><button id="mauto" class="sbtn" title="Autoplay: the computer plays your seat so you can watch and learn" onclick="if(window.py_autoplay){py_autoplay();}">Autoplay</button></div><div id="rdq"></div></div><div id="hphint" onclick="hintHide()"><b>Need help using the game?</b><br>Press <b>?</b>, or open the menu (&#9776;) and choose <b>Game help</b>. Click to close.</div><div id="thtoast"></div><div id="thlist"></div><div id="hftab" onclick="hfToggle()" onmouseenter="hfHover()" onmouseleave="hfHoverOut()" title="Open the book of hands">Book</div><div id="hfp"></div>
 <div id="victory"></div>
-<div id="chattoast"></div><div id="chatdm"></div><div id="chat"><button id="chatb" onclick="chatToggle()">Chat <i id="chatn"></i></button><div id="chatp"><div id="chatt"></div><div id="chatl"></div><div id="chatq"></div><div id="chati"><input id="chatx" maxlength="200" placeholder="Type a message" onkeydown="if(event.key==='Enter'){chatSend();}"><button onclick="chatSend()">Send</button></div><div id="chatf"><button id="chatm" onclick="chatAids()"></button><a onclick="chatLeave()" id="chatlv"></a></div></div></div>
+<div id="chattoast"></div><div id="chatdm"></div><div id="chat"><button id="chatb" onclick="chatToggle()">Chat <i id="chatn"></i></button><div id="chatp"><div id="chatt"></div><div id="chatl"></div><div id="chatq"></div><div id="chatf"></div><div id="chati"><input id="chatx" maxlength="200" placeholder="Type a message" onkeydown="if(event.key==='Enter'){chatSend();}"><button onclick="chatSend()">Send</button></div><div id="chatf"><button id="chatm" onclick="chatAids()"></button><button id="chatd" onclick="demoToggle()"></button><a onclick="chatLeave()" id="chatlv"></a></div></div></div>
 """
 
 GAME_JS = r"""
@@ -758,6 +765,7 @@ function seatTag(p){
  var h='<div class="obd"><span class="bd'+(d.aids?' on':(lk?' lk':''))+'" title="Hints">'+(lk?'Hints off (host)':'Aids')+'</span><span class="bdr">'+(d.ms!=null?'<i class="pg '+(d.ms<150?'g':(d.ms<400?'y':'r'))+'" title="Connection: '+d.ms+' ms"></i>':'')+'<span class="bd'+(d.auto?' on':'')+'" title="Auto lock of finished sets">Auto</span></span>';
  return h+'</div>';
 }
+function demoToggle(){if(S&&S.online&&S.online.role==='host'&&window.py_net){py_net('demo',S.online.demo?0:1);}}
 function chatAids(){if(S&&S.online&&S.online.role==='host'&&window.py_net){py_net('aids',S.online.aids?0:1);}}
 function oppHtml(p){
  var fsh=!!(S.fish&&S.fish[p]&&S.phase==='play'),turn=(S.phase==='play'&&S.turn===p), dl=(S.dealer===p), won=(S.result&&S.result.winner===p);
@@ -980,7 +988,7 @@ function renderCtl(){
  g.innerHTML='<div class="lph">Player settings</div><div class="segl">Computer players</div>'+segs('skill',SKILLS,S.opts.skill)+'<div class="segl">Speed of play</div>'+segs('pace',PACES,S.opts.pace)+
   '<div class="segl">Draw animation</div>'+segs('anim',[[1,'On'],[0,'Off']],S.opts.anim)+'<div class="segl">Undo discard <span style="text-transform:none;letter-spacing:0;color:#8fae98">(a short pause after each throw so you can take it back)</span></div>'+segs('undo',[[0,'Off'],[1,'On']],S.opts.undo)+'<div class="segl">Goulash after a drawn hand <span style="text-transform:none;letter-spacing:0;color:#8fae98">(offer to swap tiles three times instead of a normal deal)</span></div>'+segs('goulash',[[1,'Offer it'],[0,'Never']],S.opts.goulash)+'<div class="segl">Chows in a goulash <span style="text-transform:none;letter-spacing:0;color:#8fae98">(some groups do not allow chows in a goulash; the rule applies to everyone, computer players too)</span></div>'+segs('gchow',[[1,'Allowed'],[0,'Not allowed']],S.opts.gchow)+
   '<div style="font-size:11px;color:#9fb3a5;margin-bottom:2px">A new level applies from the next hand.</div>'+
-  '<div class="lph">Game</div>'+((S.online&&S.online.role==='host')?sw(S.online.aids,'chatAids()','Hints for everyone','Host only: switch the hints on or off for every player'):'')+((S.phase==='play'&&!(S.online&&S.online.role==='guest'))?'<button class="lpb" onclick="QCONF=3;renderCtl()">Redeal<small>Throw this hand in and deal fresh tiles to everyone</small></button>':'')+'<button class="lpb" onclick="menuClose();repReport()">Save a problem report<small>A small text file to email if something goes wrong</small></button><button class="lpb" onclick="menuClose();toggleDsc()">'+(DSC?'Hide discards':'Discards')+'<span class="kb">Space</span><small>Every thrown tile (or hold the Space bar)</small></button>'+
+  '<div class="lph">Game</div>'+((S.online&&S.online.role==='host')?sw(S.online.aids,'chatAids()','Hints for everyone','Host only: switch the hints on or off for every player'):'')+((S.online&&S.online.role==='host')?sw(S.online.demo,'demoToggle()',S.online.demo?'Demo mode on':'Demo mode off','Host only: the computer plays every seat so everyone can watch a whole game'):'')+((S.phase==='play'&&!(S.online&&S.online.role==='guest'))?'<button class="lpb" onclick="QCONF=3;renderCtl()">Redeal<small>Throw this hand in and deal fresh tiles to everyone</small></button>':'')+'<button class="lpb" onclick="menuClose();repReport()">Save a problem report<small>A small text file to email if something goes wrong</small></button><button class="lpb" onclick="menuClose();toggleDsc()">'+(DSC?'Hide discards':'Discards')+'<span class="kb">Space</span><small>Every thrown tile (or hold the Space bar)</small></button>'+
   sw(SND,'sndToggle()','Sounds','A soft click when it is your turn or a tile is offered to you')+sw(S.opts.automj,"setOpt('automj',S.opts.automj?0:1)",'Auto Mah Jong','On: the game calls Mah Jong for you the moment your hand is complete. Off: you press the red button')+sw(S.opts.light,'setLite()','Light mode','For a slow computer: plainer screen, quicker suggestions. Switches off when the game closes')+'<button class="lpb" onclick="menuClose();openUpd()">Updates<small>Check for game updates, or go back to an earlier version</small></button>'+((S.online)?'':'<button class="lpb" onclick="QCONF=4;renderCtl()">Reset names<small>Clear every saved name and record (for handing the game on)</small></button>')+'<button class="lpb" onclick="menuClose();openLog()">Error log<small>See what the game has been doing, and save a copy to send to Chris</small></button>'+'<div class="verline">Version '+(S.ver?ulabel(S.ver):'')+' &middot; &copy; 2026 Chris B</div>';
  if(QCONF===1){q.innerHTML='<div class="qbox"><b>Quit the game?</b><div class="seg"><button class="qy" onclick="$(\'tbq\').click()">Yes, quit</button><button onclick="QCONF=0;renderCtl()">No, keep playing</button></div></div>';}
  else if(QCONF===3){q.innerHTML='<div class="qbox"><b>Redeal?</b><small>This hand is thrown in. The dealer stays the same and nothing is recorded.'+((S.online&&S.online.role==='host')?' Everyone at the table gets the new hand.':'')+'</small><div class="seg"><button class="qy" onclick="menuClose();if(window.py_newhand){py_newhand();}">Yes, redeal</button><button onclick="QCONF=0;renderCtl()">No, keep playing</button></div></div>';}
@@ -1164,6 +1172,13 @@ function whoRender(su){var first=!!S.needname;
 function renderTM(){var b=$('tmb');if(!b){b=document.createElement('div');b.id='tmb';b.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:30;background:#3b2f0a;border:1px solid #ffd54a;color:#ffe9a6;border-radius:16px;padding:3px 6px 3px 14px;font-size:13px;display:none;align-items:center;gap:8px';
   b.innerHTML='Training mode is on: you pick your hand first <button style="background:#ffd54a;color:#2b1700;border:0;border-radius:10px;padding:3px 10px;cursor:pointer;font-size:12px;font-weight:700" onclick="S.tmode=0;this.parentNode.style.display=\'none\';if(window.py_learn){py_learn(\'mode0\');}">Turn off</button>';document.body.appendChild(b);}
  b.style.display=(S.tmode>=1&&S.phase!=='idle')?'flex':'none';}
+function offerHtml(){
+ var T=(S&&S.tours)||null;if(!T||!T.name||window.OFFERHID){return '';}
+ var rows='',x=function(k,t,sub,go){return '<div class="ofr"><div class="oft"><b>'+t+'</b><small>'+sub+'</small></div><button class="ofg" onclick="'+go+'">Show me</button><button class="ofn" onclick="py_tour(\''+k+'\',\'never\')">Don\'t show again</button></div>';};
+ if(!T.n){rows+=x('n','Classic Mah Jong tour','A 2 minute tour of the game screen',"py_tutor_show()");}
+ if(!T.s){rows+=x('s','Siamese Mah Jong tour','How the two-player game works',"py_learn('siam_tour')");}
+ if(!rows){return '';}
+ return '<div class="offer"><div class="oh">New here? Take a quick tour</div>'+rows+'<a class="ol" onclick="window.OFFERHID=1;renderOv()">Maybe later</a></div>';}
 function renderOv(){
  renderTM();
  var o=$('ov'),su=$('setup'),vc=$('victory');o.className='';o.innerHTML='';
@@ -1176,12 +1191,12 @@ function renderOv(){
   if(STARTSTEP==='avatar'){avRender(su);}
   else if(STARTSTEP==='who'||STARTSTEP==='adopt'){whoRender(su);}
   else if(STARTSTEP==='login'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">Please log in to start.</div><div class="bigs"><button class="gbtn slim" onclick="whoOpen()"><span class="gt">Log in</span></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>'+verRow();}
-  else if(STARTSTEP==='choose'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">How would you like to start?</div><div class="bigs"><button class="gbtn" onclick="py_learn(\'tutor\')"><span class="gt">New to Mah Jong?</span><small class="gs">Open the Learn to play hub: lessons, practice and guides</small></button><button class="gbtn" onclick="STARTSTEP=\'ready\';renderOv()"><span class="gt">I know how to play</span><small class="gs">Play now</small></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>';}
+  else if(STARTSTEP==='choose'){su.innerHTML=''+offerHtml()+'<div class="gtitle">Welcome</div><div class="gsub">How would you like to start?</div><div class="bigs"><button class="gbtn" onclick="py_learn(\'tutor\')"><span class="gt">New to Mah Jong?</span><small class="gs">Open the Learn to play hub: lessons, practice and guides</small></button><button class="gbtn" onclick="STARTSTEP=\'ready\';renderOv()"><span class="gt">I know how to play</span><small class="gs">Play now</small></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>';}
   else{var rb=function(t,s,f){return '<button class="gbtn rd" onclick="'+f+'"><span class="gt">'+t+'</span><small class="gs">'+s+'</small></button>';};
-   su.innerHTML='<div class="gtitle rt">Ready to play?</div>'+
-   '<div class="bigs col">'+rb('Single player','You against three computers','py_next()')+rb('Multiplayer','Play online with friends',"py_net('open')")+
-   rb('Siamese single player','Two hands, one computer',"py_learn('siam_play')")+rb('Siamese multiplayer','Two hands, against a friend',"py_learn('siam_online')")+
-   rb('Learn Siamese','How the two-player game works',"py_learn('siam_learn')")+'</div>'+
+   su.innerHTML=offerHtml()+'<div class="gtitle rt">Ready to play?</div>'+
+   '<div class="segl" style="margin-top:2px">Classic Mah Jong &middot; 4 players</div><div class="bigs col">'+rb('Play against computers','You and three computers','py_next()')+rb('Play online with friends','Up to 4 players',"py_net('open')")+'</div>'+
+   '<div class="segl">Siamese Mah Jong &middot; 2 players, two hands each</div><div class="bigs col">'+rb('Play against the computer','Two hands, one computer',"py_learn('siam_play')")+rb('Play online with a friend','Two hands each',"py_learn('siam_online')")+'</div>'+
+   '<div class="bigs col" style="margin-top:6px">'+rb('Learn to play','Classic or Siamese: lessons and a quick tour',"py_learn('tutor')")+'</div>'+
    '<div class="segl">Opponents</div>'+segs('skill',SKILLS,S.opts.skill)+'<div class="segl">Speed of play <span style="text-transform:none;letter-spacing:0;color:#8fae98">(you can change it later in the menu)</span></div>'+segs('pace',PACES,S.opts.pace)+
    '<div style="margin-top:6px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="STARTSTEP=\'choose\';renderOv()">&larr; Back</a></div>';}
   if(STARTSTEP==='choose'){su.insertAdjacentHTML('beforeend',whoRow()+verRow());}
@@ -1225,7 +1240,7 @@ function chatChips(){var h='',k,box=$('chatdm');if(!box){return;}
  for(k in DMT){h+='<button class="dmchip'+(DMT[k]===2?' fl':'')+'" data-n="'+esc(k)+'" onclick="chatTab(this.getAttribute(\'data-n\'))">'+esc(k)+'</button>';}
  if(box.getAttribute('data-h')!==h){box.setAttribute('data-h',h);box.innerHTML=h;}}
 function chatToast(txt){var t=$('chattoast');if(!t){return;}t.textContent=txt;t.classList.add('on');clearTimeout(TOASTT);TOASTT=setTimeout(function(){t.classList.remove('on');},3000);}
-function renderChat(force){var c=$('chat');if(!S||!S.online){c.classList.remove('on','open');CHATOPEN=false;DMT={};CHATTAB='all';LASTN=-1;SEENT={};chatChips();var ct=$('chattoast');if(ct){ct.classList.remove('on');}return;}
+function renderChat(force){var c=$('chat');if(!S||!S.online){c.classList.remove('on','open');document.body.classList.remove('demo','demog');CHATOPEN=false;DMT={};CHATTAB='all';LASTN=-1;SEENT={};chatChips();var ct=$('chattoast');if(ct){ct.classList.remove('on');}return;}
  c.classList.add('on');var L=(S.chat||[]).filter(function(x){return String(x.x||'').charAt(0)!=='\u0001';}),box=$('chatl'),h='',i,me=S.online.me||'',pub=0,mine={},msgs=[];
  if(LASTN<0||L.length<LASTN){LASTN=L.length;}
  for(i=0;i<L.length;i++){var m=L[i];if(m.to){var pr=(m.n===me)?m.to:m.n;if(!DMT[pr]){DMT[pr]=1;}if(i>=LASTN&&m.n!==me){DMT[pr]=(CHATOPEN&&CHATTAB===pr)?DMT[pr]:2;}}}
@@ -1245,6 +1260,9 @@ function renderChat(force){var c=$('chat');if(!S||!S.online){c.classList.remove(
  else{var tb2=$('chatt');if(tb2){var th=chatTabHtml();if(tb2.getAttribute('data-h')!==th){tb2.setAttribute('data-h',th);tb2.innerHTML=th;}}}
  if(!$('chatq').innerHTML){$('chatq').innerHTML=QUICK.map(function(q,k){return '<button onclick="chatQ(QUICK['+k+'])">'+esc(q)+'</button>';}).join('');}
  $('chatlv').textContent=S.online.role==='guest'?'Leave this game':'';
+ var cf=$('chatf');if(cf){var fr=S.online.fr||{},fh='',fk;for(fk in fr){fh+='<button class="fbx'+(fr[fk]==='done'?' ok':(fr[fk]==='got'?' got':''))+'"'+(fr[fk]==='done'||fr[fk]==='asked'?' disabled':'')+' data-n="'+esc(fk)+'" onclick="py_net(\'frq\',this.getAttribute(\'data-n\'))">'+(fr[fk]==='done'?'&#10003; Friends with '+esc(fk):(fr[fk]==='asked'?'Waiting for '+esc(fk)+'...':(fr[fk]==='got'?esc(fk)+' wants to be friends: tap to accept':'Add '+esc(fk)+' as a friend')))+'</button>';}if(cf.getAttribute('data-h')!==fh){cf.setAttribute('data-h',fh);cf.innerHTML=fh;}}
+ var cd=$('chatd');if(cd){cd.className=(S.online.role==='host'?'host':'')+(S.online.demo?' on':'');cd.textContent=S.online.demo?'Demo mode on':'Demo mode off';}
+ document.body.classList.toggle('demo',!!S.online.demo);document.body.classList.toggle('demog',!!(S.online.demo&&S.online.role==='guest'));
  var cm=$('chatm');if(cm){cm.className=S.online.role==='host'?'host':'';cm.textContent='Hints for everyone: '+(S.online.aids?'ON':'OFF');}
  var unreadDm=0,k2;for(k2 in DMT){if(DMT[k2]===2){unreadDm++;}}
  var n=Math.max(0,pubn-(SEENT.all||0))+unreadDm;
@@ -1511,6 +1529,8 @@ GAME_CSS += """
 #chatl{height:170px;overflow-y:auto;font-size:13px;line-height:1.35;color:#eaf5ec}#chatl .s{color:#ffd54a;font-style:italic}#chatl b{color:#9fd3a8}
 #chatq{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#chatq button{background:#1b3324;color:#cfe9d4;border:1px solid #3f6a4d;border-radius:10px;padding:2px 8px;font-size:12px;cursor:pointer}
 #chati{display:flex;gap:4px}#chati input{flex:1;min-width:0;background:#14211a;color:#fff;border:1px solid #4d6a57;border-radius:6px;padding:4px 6px}#chati button{background:#2b3d31;color:#fff;border:1px solid #6b8a76;border-radius:6px;cursor:pointer}
+#chatf{display:flex;flex-wrap:wrap;gap:4px;padding:2px 6px}#chatf:empty{display:none}.fbx{background:#23402e;color:#e6f2e9;border:1px solid #4a7a5a;border-radius:9px;padding:2px 8px;font-size:11px;cursor:pointer}.fbx.got{background:#e8c66a;color:#1c2a20;font-weight:700}.fbx.ok{background:none;border-color:#2f5a3d;color:#8fd0a0}.fbx:disabled{opacity:.8;cursor:default}
+#chatd{display:none;margin-left:6px;background:#1b3324;color:#cfe9d4;border:1px solid #3f6a4d;border-radius:10px;padding:2px 9px;font-size:12px;cursor:pointer}#chatd.host{display:inline-block}#chatd.on{background:#1f8a3b;color:#fff;border-color:#4fd075}body.demog #rackrow,body.demog #tray,body.demog #msets,body.demog #claim{pointer-events:none}body.demog::after{content:'Demo mode: sit back and watch';position:fixed;top:4px;left:50%;transform:translateX(-50%);background:#1f8a3b;color:#fff;font-size:13px;padding:3px 14px;border-radius:12px;z-index:50;pointer-events:none}
 #chatm{display:none;float:left;background:#1b3324;color:#cfe9d4;border:1px solid #3f6a4d;border-radius:10px;padding:2px 9px;font-size:12px;cursor:pointer}#chatm.host{display:inline-block}
 .otag{font-size:10px;line-height:1.15;color:#9fd3a8;font-weight:600;white-space:normal}.otag.gone{color:#ffb74d}
 .obd{display:flex;flex-direction:column;gap:2px;align-items:flex-start;margin-top:1px;white-space:nowrap}.bdr{display:flex;gap:3px;align-items:center}
@@ -1608,7 +1628,10 @@ GAME_JS += r"""
  function q(s){return function(){var e=document.querySelector(s);return e&&e.getBoundingClientRect().width>2?e:null;};}
  function T(t,el,ms){return {t:t,el:el,ms:ms};}
  var steps=[
-  T('Welcome! This is a quick tour of the game screen. A fresh game has just been dealt with easy opponents, so nothing here can go wrong. Pause or step through any time.',null),
+  T('Welcome! First, a very quick idea of the game. Mah Jong is played with a set of tiles that are shuffled at the start. Every player is dealt 13 tiles (the dealer gets 14).',null),
+  T('Everything is built around a book of hands. You look at your tiles, choose a hand from the book that your tiles are close to, and then try to collect the tiles that complete it.',null),
+  T('Each turn you pick up a tile and throw one away, working towards your chosen hand. The first player to complete a hand from the book calls Mah Jong and wins. The Learn to play hub teaches the finer points; this tour just shows you the screen.',null),
+  T('Now the screen. A fresh game has just been dealt with easy opponents, so nothing here can go wrong. Pause or step through any time.',null),
   T('Your three opponents are computer players. Their names, the wind they sit at and any sets they pick up show here.',q('#opps')),
   T('This is the wall: the pile of tiles still to be drawn. When it runs out the hand is a draw.',q('#wallbox')),
   T('These are your tiles. On your turn you draw one and then throw one away. Choose the tile you can spare; with Hints on, the game outlines tiles you can safely throw.',q('#rack')),
@@ -1617,7 +1640,7 @@ GAME_JS += r"""
   T('The Book lists every hand in the Players\' Companion, so you can see what to aim for.',q('#hftab')),
   T('Hints switch all the training aids on or off, so you can make the game a bigger challenge when you are ready.',q('#miniaids')),
   T('Autoplay lets the computer play your seat for a while, so you can watch and learn how a hand is built.',q('#mauto')),
-  T('Discards lets you peek at every tile that has been thrown.',q('#mdisc')),
+  T('Discards lets you peek at every tile that has been thrown. On a laptop you can also hold the space bar at any time to see them.',q('#mdisc')),
   T('The menu holds settings, game help and the Learn hub. You can come back to this tour from the Learn to play hub at any time.',q('#menubtn')),
   T('That is the tour! Now play your first hand. Remember: build a hand from the book, and call "Mah Jong" when it is complete.',null)
  ];

@@ -45,6 +45,7 @@ button.pl.off{opacity:.3}
 .ln{display:flex;gap:2px;justify-content:flex-start;min-height:var(--h);flex:none}
 .hb{border:1px solid #3d6a53;border-radius:8px;padding:3px 4px;background:#1d3a2a;flex:none}
 .hb.dn{border-color:#e8c66a;background:#2f3a1d}
+.tp{position:relative}.wb{position:absolute;left:50%;transform:translateX(-50%);top:-9px;background:#e8c66a;color:#1c2a20;font:700 8px/1 system-ui;font-style:normal;padding:2px 4px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:3}
 .t.sel{transform:translateY(-8px);outline:2px solid #e8c66a;border-radius:5px}
 .t.drw{outline:2px solid #6aa8ff;border-radius:5px}
 .t.swp{outline:2px dashed #ff9d4d;border-radius:5px;transform:translateY(-5px)}
@@ -86,6 +87,8 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 .cc .cfr button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc .cfr button[data-fs]{flex:none;width:34px;padding:0}
 .cc button[disabled]{opacity:.3}
+.cc .h .csl button.cmag{margin-left:6px;width:30px;border-radius:8px;font-size:14px;background:#26382d;border:1px solid #4f6d5a}.cc .h .csl button.cmag.on{background:#e8c66a;color:#1d3a2a}
+#smag{position:fixed;z-index:60;pointer-events:none;display:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));--h:70px}
 .cc .chs{margin-left:auto;display:flex;gap:3px;align-items:center}.cc .chs button{width:24px;padding:0;font-size:15px}.cc .chs small{color:#9fb3a5;font-size:11px}
 @media (max-width:899px){#coach .cc{flex:1;width:100%}}
 #fly{position:fixed;z-index:30;pointer-events:none;left:0;top:0;filter:drop-shadow(0 6px 10px #000a)}
@@ -131,6 +134,9 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 @keyframes cfl{50%{background:#e8c66a;color:#1c2a20}}
 #smmnu{position:fixed;z-index:25;left:8px;top:calc(env(safe-area-inset-top) + 40px);background:#1d3a2a;border:1px solid #e8c66a;border-radius:10px;padding:4px;display:none;flex-direction:column;min-width:170px}
 #smmnu.on{display:flex}
+#smmnu button.on{background:#1f8a3b;color:#fff}
+body.demog #mid,body.demog #bar,body.demog #coach{pointer-events:none}
+body.demog::after{content:'Demo mode: sit back and watch';position:fixed;top:44px;left:50%;transform:translateX(-50%);background:#1f8a3b;color:#fff;font-size:13px;padding:3px 14px;border-radius:12px;z-index:30;pointer-events:none}
 #smmnu button{background:none;border:0;text-align:left;padding:9px 12px;font-size:15px;border-radius:7px}
 #smmnu button:hover{background:#2a4637}
 .ct .t,.nd .t{--h:var(--ch,28px)}
@@ -138,7 +144,7 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 
 BODY = r"""
 <div id="top"><button id="bsmnu">&#9776; Menu</button><button id="blobby" style="display:none">Lobby</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfull" title="Full screen">&#9974;</button><button id="bchat" style="display:none">Chat</button></div>
-<div id="smmnu"><button id="smrules">Rules</button><button id="smset">Settings</button><button id="smlearn">Learn hub (how to play)</button><button id="sminv" style="display:none">Invite a friend</button><button id="smfull">Full screen</button><button id="smleave">Leave game</button></div>
+<div id="smmnu"><button id="smrules">Rules</button><button id="smset">Settings</button><button id="smlearn">Learn hub (how to play)</button><button id="sminv" style="display:none">Invite a friend</button><button id="smfull">Full screen</button><button id="smleave">Leave game</button><button id="smdemo" style="display:none">Demo mode</button></div>
 <div id="opp"></div>
 <div id="mid"><div id="main"></div><div id="strip"><button id="pup">&#9650;</button><i></i><i></i><button id="psw" disabled>SWAP</button><button id="pdn">&#9660;</button></div></div>
 <div id="smchat"><div id="smst"></div><div id="smcl"></div><div id="smcin"><input id="smcx" maxlength="200" placeholder="Message" autocomplete="off"><button id="smcs">Send</button></div></div>
@@ -213,7 +219,31 @@ function lockmap(h){
 }
 var LOCKC='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
 var LOCKO='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 7.5-1.8" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+function pinnedEntry(h){var L=(S0.coach&&S0.coach[h])||[],pi=S0.pins&&S0.pins[h];if(pi==null){return null;}for(var q=0;q<L.length;q++){if(L[q].i===pi){return L[q];}}return null;}
+function wantsFor(h){
+  /* loose tiles in hand h that the other hand's chosen target still needs (and that h's own target does not use) */
+  var res={},o=1-h,eo=pinnedEntry(o),eh=pinnedEntry(h);
+  if(!eo||(S0.done&&(S0.done[h]||S0.done[o]))){return res;}
+  var need={},keep={},cnt={};
+  eo.tiles.forEach(function(t){if(t[1]){need[t[0]]=(need[t[0]]||0)+1;}});
+  if(eh){eh.tiles.forEach(function(t){if(!t[1]){keep[t[0]]=(keep[t[0]]||0)+1;}});}
+  var m=lockmap(h),L=S0.rack[h];
+  m.loose.forEach(function(i){
+    var c=L[i];cnt[c]=(cnt[c]||0)+1;
+    if(cnt[c]>(keep[c]||0)&&(need[c]||0)>0){need[c]--;res[i]=1;}
+  });
+  return res;
+}
+function suggestSwap(){
+  var wa=wantsFor(0),wb=wantsFor(1),ia=Object.keys(wa).map(Number),ib=Object.keys(wb).map(Number),n=Math.min(ia.length,ib.length);
+  sel=null;ms=[];
+  for(var k=0;k<n;k++){ms.push({h:0,i:ia[k],c:S0.rack[0][ia[k]]});ms.push({h:1,i:ib[k],c:S0.rack[1][ib[k]]});}
+  sugMsg=n?'':'No swap to suggest yet: press Play on a hand in each of A and B first, and keep going until one hand has a tile the other wants.';
+  draw();
+}
+var sugMsg='';
 function lines(h,L){
+  var WN=wantsFor(h);
   var m=lockmap(h), items=[], drawnDone=false, sets=S0.sets[h], setT=0, kongs=0;
   sets.forEach(function(z){setT+=z.t.length;if(z.k==='kong'){kongs++;}items.push({x:z});});
   m.groups.forEach(function(g,gi){items.push({g:gi,idx:g.idx});});
@@ -229,7 +259,7 @@ function lines(h,L){
     if(sw&&sw.sel&&sw.sel.concat(sw.back||[]).some(function(s){return s.h===h&&s.i===i;})){cls+=' swp';}
     if(lk&&lk.sel.some(function(s){return s.h===h&&s.i===i;})){cls+=' swp';}
     if(S0.drawn&&c===S0.drawn&&!drawnDone){cls+=' drw';drawnDone=true;}
-    return '<span data-h="'+h+'" data-i="'+i+'" class="tp">'+tl(c,cls)+'</span>';
+    return '<span data-h="'+h+'" data-i="'+i+'" class="tp">'+tl(c,cls)+(WN[i]?'<i class="wb">'+'AB'.charAt(1-h)+' wants</i>':'')+'</span>';
   }
   var cap=7, cnt=0, rows=[{h:'',lo:[],gi:-1,ex:false},{h:'',lo:[],gi:-1,ex:false},{h:'',lo:[],gi:-1,ex:false}], li=0;
   items.forEach(function(it){
@@ -375,9 +405,10 @@ function drawBar(){
       if(s.kongs.indexOf(c0)>=0){bar.appendChild(barBtn('Kong','',function(){var c=s.rack[sel.h][sel.i];sel=null;ms=[];call('kong',c);}));}
       bar.appendChild(barBtn('Cancel','',function(){sel=null;ms=[];draw();}));
     }else{
-      msg(esc(s.msg||'Your turn.'));
+      msg(esc(sugMsg||s.msg||'Your turn.'));
       if(s.kongs.length){s.kongs.forEach(function(k){bar.appendChild(barBtn('Kong '+k,'',function(){call('kong',k);}));});}
       if(prev){bar.appendChild(barBtn('Undo move','',function(){var p=prev;prev=null;setArr(p[0],p[1],true);}));}
+      bar.appendChild(barBtn('Suggest swap','',suggestSwap));
     }
     return;
   }
@@ -389,6 +420,7 @@ function drawBar(){
     return;
   }
   msg(esc(s.msg||(s.turn===1?esc(s.opp)+' is thinking…':'')));
+  bar.appendChild(barBtn('Suggest swap','',suggestSwap));
   if(prev){bar.appendChild(barBtn('Undo move','',function(){var p=prev;prev=null;setArr(p[0],p[1],true);}));}
 }
 function moveSel(){moveTile(sel.h,sel.i);}
@@ -407,7 +439,7 @@ function famPresent(V){var F=S0.fams||[],has={};V.forEach(function(c){has[c.f]=1
 function cardHtml(h){
   var s=S0,d=s.done[h],V=cview(h),k=Math.min(cs[h].k,Math.max(V.length-1,0));cs[h].k=k;var c=V[k],all=(s.coach&&s.coach[h])||[];
   var o='<div class="cc" data-h="'+h+'"><div class="h">';
-  if(innerWidth<900){o+='<span class="csl"><button data-sl="0" class="'+(h===0?'on':'')+'">A</button><button data-sl="1" class="'+(h===1?'on':'')+'">B</button></span>';}
+  if(innerWidth<900){o+='<span class="csl"><button data-sl="0" class="'+(h===0?'on':'')+'">A</button><button data-sl="1" class="'+(h===1?'on':'')+'">B</button><button class="cmag'+(MAG?' on':'')+'" title="Magnifier: press and hold, then slide over any tile">&#128269;</button></span>';}
   if(innerWidth>=900){o+='<span class="cab">'+'AB'.charAt(h)+'</span>';}
   if(d){o+='<span class="chn">Hand '+'AB'.charAt(h)+' finished: '+esc(d.name)+'</span></div></div>';return o;}
   if(!c){o+='<span class="chn">Hand '+'AB'.charAt(h)+'</span></div><div class="ds">No suggestion yet.</div></div>';return o;}
@@ -446,6 +478,40 @@ function coachFamStep(h,dir){var V=cview(h),c=V[cs[h].k];if(!c){return;}var P=fa
     if(ix>=0){if(ix>=10){cs[cslot].m='all';}cs[cslot].k=ix;}
     drawCoach();var cc=document.querySelector('#coach .cc');if(cc&&cc.animate){cc.animate([{transform:'translateX(60%)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'ease-out'});}
   },3600);
+})();
+
+var MAG=false, magDown=false, magHold=false, magT=0, magEl=null;
+function magShow(x,y){
+  var e=document.elementFromPoint(x,y),t=null;if(e&&e.closest){t=e.closest('.t');if(!t){var q=e.closest('.tp');if(q){t=q.querySelector('.t');}}}
+  if(!magEl){magEl=document.createElement('div');magEl.id='smag';document.body.appendChild(magEl);}
+  if(!t){magEl.style.display='none';return;}
+  var c=(t.querySelector('b')||{}).textContent||'';
+  magEl.innerHTML=tl(c,'','');magEl.style.display='block';
+  var w=Math.round(innerWidth*0.17);w=Math.max(54,Math.min(w,80));var hh=Math.round(w/.76);
+  magEl.firstChild.style.setProperty('--h',hh+'px');
+  var top=y-38-hh;if(top<48){top=y+38;}
+  var left=Math.max(4,Math.min(innerWidth-w-4,x-w/2));
+  magEl.style.left=left+'px';magEl.style.top=top+'px';
+}
+function magHide(){if(magEl){magEl.style.display='none';}}
+(function(){
+  document.addEventListener('touchstart',function(e){
+    var t=e.touches[0],btn=e.target.closest&&e.target.closest('.cmag');
+    if(btn){magDown=true;magHold=false;magT=Date.now();magShow(-9,-9);e.preventDefault();return;}
+    if(MAG&&!TOUR){magDown=true;magHold=true;magShow(t.clientX,t.clientY);}
+  },{passive:false});
+  document.addEventListener('touchmove',function(e){
+    if(!magDown){return;}var t=e.touches[0];
+    if(!magHold&&Date.now()-magT>300){magHold=true;}
+    if(magHold){e.preventDefault();magShow(t.clientX,t.clientY);}
+  },{passive:false});
+  document.addEventListener('touchend',function(e){
+    if(!magDown){return;}magDown=false;
+    var btn=e.target.closest&&e.target.closest('.cmag');
+    if(btn&&!magHold&&Date.now()-magT<300){MAG=!MAG;drawCoach();}
+    magHide();magHold=false;
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){magDown=false;magHold=false;magHide();},{passive:true});
 })();
 var chatOpen=false, chatSeen=0, chatAuto=false, chatTmr=0, chatLen=-1;
 function chatTimer(){clearTimeout(chatTmr);chatTmr=0;if(chatOpen&&chatAuto){chatTmr=setTimeout(function(){if(chatOpen&&chatAuto){chatOpen=false;chatAuto=false;draw();}},10000);}}
@@ -504,6 +570,8 @@ function draw(){
   if(!S0||S0.phase==='idle'){return;}
   $('bauto').textContent=S0.auto?'Stop auto':'Autoplay'; $('bauto').className=S0.auto?'on':'';
   $('bauto').style.display=S0.online?'none':''; $('bchat').style.display=S0.online?'':'none'; $('blobby').style.display=S0.online?'':'none'; $('sminv').style.display=(S0.online&&!S0.guest)?'':'none'; drawChat();
+  var dm=$('smdemo'); dm.style.display=(S0.online&&!S0.guest)?'':'none'; dm.textContent=S0.demo?'Demo mode on':'Demo mode off'; dm.className=S0.demo?'on':'';
+  document.body.classList.toggle('demo',!!S0.demo); document.body.classList.toggle('demog',!!(S0.demo&&S0.guest));
   var nA=ms.filter(function(m){return m.h===0;}).length, nB=ms.length-nA, rdy=!S0.auto&&nA>0&&nA===nB&&page===0;
   $('psw').className=rdy?'rdy':''; $('psw').disabled=!rdy; $('psw').textContent=rdy?'SWAP '+nA+'\u21C4'+nB:'SWAP';
   fit(); drawOpp(); drawMain(); drawBar(); placeStatus(); drawCoach(); trimStrip(); drawFr();
@@ -619,7 +687,7 @@ function moveTile(h,i,fromRect){
 window.SM=function(a){
   if(TOUR){return;}
   var was=S0&&S0.rack?JSON.stringify(S0.rack):'';
-  S0=a; if(!a.rack){return;}
+  S0=a; sugMsg=''; if(!a.rack){return;}
   if(sel&&sel.i!==undefined&&!S0.rack[sel.h][sel.i]){sel=null;ms=[];}
   if(S0.auto){sel=null;ms=[];sw=null;lk=null;}
   if(ms.some(function(m){return S0.rack[m.h][m.i]!==m.c;})){ms=[];sel=null;}
@@ -678,6 +746,7 @@ document.addEventListener('click',function(){$('smmnu').classList.remove('on');}
 function goFull(){try{if(window.py_fullscreen){py_fullscreen();}else if(document.fullscreenElement){document.exitFullscreen();}else{document.documentElement.requestFullscreen();}}catch(e){}}
 $('smfull').onclick=goFull;$('bfull').onclick=goFull;
 $('sminv').onclick=function(){call('lobby');};
+$('smdemo').onclick=function(){call('demo',S0&&S0.demo?0:1);};
 $('bchat').onclick=function(){chatOpen=!chatOpen;chatAuto=false;clearTimeout(chatTmr);if(chatOpen){chatSeen=(S0&&S0.chat||[]).length;}draw();if(chatOpen){setTimeout(function(){try{$('smcx').focus();}catch(e){}},50);}};
 function chatSend(){var x=$('smcx'),t=x.value.trim();if(t){call('chat',t);}x.value='';}
 $('smcs').onclick=chatSend;$('smcx').oninput=function(){chatAuto=false;clearTimeout(chatTmr);};$('smcx').onkeydown=function(e){if(e.key==='Enter'){chatSend();}};
@@ -702,6 +771,8 @@ function tourSteps(){
   function T(t,el,act,ms){return {t:t,el:el,act:act,ms:ms};}
   return [
    T('Welcome! Siamese Mah Jong is for two players, and each of you plays TWO hands at the same time. Watch this short tour, then try it yourself.',null,function(){S0=tourState();cs=[{m:'top',k:0},{m:'top',k:0}];cslot=0;draw();}),
+   T('First, the idea of the game. It uses the same tiles and the same book of hands as ordinary Mah Jong, but for just two players. The tiles are shuffled and each of you is dealt 27 tiles (the dealer gets 28), because each of you plays TWO hands at once.',null),
+   T('You look at your tiles, pick a hand from the book for Hand A and another for Hand B, and try to collect the tiles that complete both. The Learn to play hub explains the finer points; this tour shows you the screen.',null),
    T('These are your tiles, split into Hand A (top two lines) and Hand B (bottom two lines). You win by completing both hands.','#main'),
    T('Your opponent plays two hands as well. You only see the backs of their tiles.','#opp'),
    T('The little table shows the wall, whose turn it is and who dealt. Every tile that is thrown flies to it and vanishes.','#opp svg'),
@@ -722,25 +793,26 @@ function tourEnd(){
   ['opp','main','bar','coach','strip'].forEach(function(i){var e=$(i);if(e){e.innerHTML='';}});
   learnMenu();
 }
+function startTour(){call('tourdone');$('rules').classList.remove('on');TOUR=true;Tour.run(tourSteps(),{title:'Show me',onend:tourEnd});}
 function learnMenu(){
   $('rulesbox').innerHTML='<h3>Learn Siamese</h3><p>Two ways to learn. <b>Read me</b> explains the rules in writing. <b>Show me</b> plays a short demonstration with pop-up notes. You can pause it, step through it or leave it at any time.</p><button class="pri" id="lsm">Show me</button><button id="lrd">Read me</button><button id="lgo">Start playing</button><button id="lbk">Back to menu</button>';
   $('rules').classList.add('on');
-  $('lsm').onclick=function(){$('rules').classList.remove('on');TOUR=true;Tour.run(tourSteps(),{title:'Show me',onend:tourEnd});};
+  $('lsm').onclick=startTour;
   $('lrd').onclick=function(){$('rulesbox').innerHTML=RULESHTML+LEARNX+'<button class="pri" id="rgo">Start playing</button><button id="rback">Back</button>';$('rgo').onclick=function(){$('rules').classList.remove('on');call('go');};$('rback').onclick=learnMenu;};
   $('lgo').onclick=function(){$('rules').classList.remove('on');call('go');};
   $('lbk').onclick=function(){call('back');};
 }
-if(LEARN){learnMenu();}
+if(LEARN){if(AUTOTOUR){startTour();}else{learnMenu();}}
 setTimeout(function(){call('ready');},50);
 """
 
 
-def page(learn=False):
+def page(learn=False, tour=False):
     import json
     import mj_engine as E
     names = E.TR.NAMES + ["JK"]
     js = (JS.replace("@@NAMES@@", json.dumps(names)))
-    pre = "var LEARN=%s;var RULESHTML=%s;var LEARNX=%s;" % ("true" if learn else "false", json.dumps(RULES), json.dumps(LEARN_EXTRA))
+    pre = "var LEARN=%s;var AUTOTOUR=%s;var RULESHTML=%s;var LEARNX=%s;" % ("true" if learn else "false", "true" if tour else "false", json.dumps(RULES), json.dumps(LEARN_EXTRA))
     import mj_tour
     return ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
             "<title>Siamese</title><style>" + CSS + mj_tour.TOUR_CSS + "</style></head><body>" + BODY + "<script>" + mj_tour.TOUR_JS + pre + js.replace("</", "<\\/") + "</script></body></html>")
