@@ -957,7 +957,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 32'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 33'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1229,7 +1229,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 32</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 33</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1811,7 +1811,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ver() { try { return String(S.ver || ''); } catch (e) { return ''; } }
   function inW() { return $('w'); }
-  var lastInv = 0, roomVal = '', msg = '', busy = false, tables = null, tAt = 0;
+  var lastInv = 0, roomVal = '', msg = '', busy = false, tables = null, tAt = 0, promptFor = '';
 
   function share(text, url, how, btn) {
     var m = MJp();
@@ -1833,7 +1833,8 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       if (st === 'invited') { inv++; if (h.slots[i].code) { offers[h.slots[i].id] = h.slots[i].code; } }
     }
     var free = Math.max(0, 3 - occ);
-    r.setInfo({ free: free, name: S.name || '' });
+    var nms = [S.name || 'Host']; for (i = 0; i < h.slots.length; i++) { var sx = h.slots[i]; if ((sx.state === 'linked' || sx.state === 'seated' || sx.state === 'connecting') && sx.name) { nms.push(sx.name); } }
+    r.setInfo({ free: free, name: S.name || '', names: nms, playing: false });
     if (!r.longMode) {
       r.setOffers(offers);
       var want = Math.min(free, 2);
@@ -1846,27 +1847,34 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   function drawRoomCard(r) {
     var w = inW(), c = $('roomcard'); if (!w) { return; }
-    var key = r.longMode + '|' + r.state + '|' + (r.host ? r.host.room : '') + '|' + r.wantOpen + '|' + !!r.making;
+    var key = r.longMode + '|' + r.state + '|' + (r.host ? r.host.room : '') + '|' + r.priv + '|' + !!r.making;
     if (c && c.getAttribute('data-k') === key) { return; }
     if (!c) { c = D.createElement('div'); c.id = 'roomcard'; c.className = 'card'; var f = w.querySelector('.card'); if (f && f.nextSibling) { w.insertBefore(c, f.nextSibling); } else { w.appendChild(c); } }
     c.setAttribute('data-k', key);
     var html = '<h3>Room code</h3>';
     if (r.longMode) {
-      html += '<div class="sm">Using long invitation codes. <button class="sm" id="rcs">Use a room code instead</button></div>';
+      html += '<div class="sm">Using long invitation codes. <button class="sm" id="rcs">Use the lobby instead</button></div>';
     } else if (r.host) {
       var link = r.link(r.host.room);
-      html += '<div style="font:700 44px/1.1 Georgia,serif;letter-spacing:.18em;text-align:center;color:#ffd54a;margin:6px 0">' + r.host.room + '</div>' +
-        '<div class="sm" style="text-align:center">Friends choose <b>Join a game</b> and type this code, or tap the link you send them. They connect by themselves: no long codes.</div>' +
-        '<div class="row" id="rcb" style="flex-wrap:wrap"></div>' +
-        '<div class="row"><label><input type="checkbox" id="rco" ' + (r.wantOpen ? 'checked' : '') + '> Show this table in the list of open tables (anyone can join)</label></div>' +
-        '<div class="row"><button class="sm lnk" id="rcl">Use long invitation codes instead</button></div>';
+      html += '<div class="row" style="gap:14px;flex-wrap:wrap"><label><input type="radio" name="rpv" id="rpo" ' + (r.priv ? '' : 'checked') + '> <b>Open table</b> (shown in the lobby; anyone can sit down with one tap, no code)</label>' +
+        '<label><input type="radio" name="rpv" id="rpp" ' + (r.priv ? 'checked' : '') + '> <b>Private table</b> (shown in the lobby, but a code is needed)</label></div>';
+      if (r.priv) {
+        html += '<div style="font:700 44px/1.1 Georgia,serif;letter-spacing:.18em;text-align:center;color:#ffd54a;margin:6px 0">' + r.host.room + '</div>' +
+          '<div class="row" style="justify-content:center"><button class="sm" id="rcc">Copy invite code</button></div>' +
+          '<div class="sm" style="text-align:center">Send this code to your friends. They choose <b>Multiplayer</b>, pick your table in the lobby and type the code, or just tap the link below.</div>';
+      } else {
+        html += '<div class="sm" style="text-align:center;margin:8px 0">Your table is listed in the lobby as <b>Open</b>. Friends just tap <b>Take Seat</b>. No code to type.</div>';
+      }
+      html += '<div class="row" id="rcb" style="flex-wrap:wrap"></div>';
       setTimeout(function () {
         var b = $('rcb'); if (!b) { return; }
-        var text = 'Come and play Mah Jong with me! Tap this link, or choose Join a game and type the room code ' + r.host.room + ':\n\n' + link;
+        var text = 'Come and play Mah Jong with me! Tap this link:\n\n' + link;
         var m = MJp(), defs = [['Send...', 'send'], ['WhatsApp', 'wa'], ['Email', 'mail'], ['Copy link', 'link'], ['Messenger', 'msgr'], ['Instagram', 'ig']];
         defs.forEach(function (d) { if (d[1] === 'send' && !(m.canShare && m.canShare())) { return; } var x = D.createElement('button'); x.className = 'sm'; x.textContent = d[0]; x.onclick = function () { share(text, link, d[1], x); }; b.appendChild(x); });
-        var o = $('rco'); if (o) { o.onchange = function () { r.setOpen(o.checked); c.removeAttribute('data-k'); }; }
-        var l = $('rcl'); if (l) { l.onclick = function () { r.longMode = true; c.removeAttribute('data-k'); D.body.classList.remove('roomon'); }; }
+        var po = $('rpo'), pp = $('rpp');
+        if (po) { po.onchange = function () { r.priv = false; r.setPriv && r.setPriv(); c.removeAttribute('data-k'); }; }
+        if (pp) { pp.onchange = function () { r.priv = true; r.setPriv && r.setPriv(); c.removeAttribute('data-k'); }; }
+        var cc = $('rcc'); if (cc) { cc.onclick = function () { try { parent.navigator.clipboard.writeText(r.host.room); } catch (e) { fallback(r.host.room); } cc.textContent = 'Copied'; setTimeout(function () { cc.textContent = 'Copy invite code'; }, 1600); }; }
       }, 0);
     } else if (r.state === 'down') {
       html += '<div class="msg">Could not reach the room server. Use the long invitation codes below, or <button class="sm" id="rcr">try again</button>.</div>';
@@ -1906,33 +1914,50 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       $('rmgo').onclick = function () { go(r, roomVal); };
     }
     $('rmmsg').innerHTML = esc(msg);
-    if (Date.now() - tAt > 4000 && !busy) { tAt = Date.now(); r.tables().then(function (t) { tables = t; drawTables(r); }); }
+    if (Date.now() - tAt > 2500 && !busy) { tAt = Date.now(); r.tables().then(function (t) { tables = t; drawTables(r); }); }
     drawTables(r);
     if (r.autoGo && roomVal.length === 4 && !busy) { r.autoGo = false; go(r, roomVal); }
     if (S.lobby === 'lost' && lastRoom() && !busy && (r.retry || 0) < 3 && Date.now() - (r.retryAt || 0) > 8000) { r.retry = (r.retry || 0) + 1; r.retryAt = Date.now(); roomVal = roomVal || lastRoom(); r.autoGo = true; }
   }
   function drawTables(r) {
     var d = $('rmtab'); if (!d) { return; }
-    var key = JSON.stringify(tables);
+    var key = JSON.stringify(tables) + '|' + promptFor;
     if (d.getAttribute('data-k') === key) { return; } d.setAttribute('data-k', key);
-    if (tables === null) { d.innerHTML = '<small>Looking for open tables...' + (r.state === 'waking' ? ' (waking the room server, up to a minute)' : '') + '</small>'; return; }
-    if (!tables.length) { d.innerHTML = '<small>No open tables right now. Ask your friend for their room code.</small>'; return; }
-    d.innerHTML = '<h3>Open tables</h3>';
+    if (tables === null) { d.innerHTML = '<small>Looking for tables...' + (r.state === 'waking' ? ' (waking the room server, up to a minute)' : '') + '</small>'; return; }
+    if (!tables.length) { d.innerHTML = '<small>No tables right now. Ask a friend to host one.</small>'; return; }
+    d.innerHTML = '<h3>Lobby</h3>';
     tables.forEach(function (t) {
-      var b = D.createElement('button'); b.className = 'sm'; b.style.margin = '3px 6px 3px 0'; b.textContent = t.host + ' (' + t.free + ' seat' + (t.free > 1 ? 's' : '') + ' free)';
-      b.onclick = function () { go(r, t.room); }; d.appendChild(b);
+      var row = D.createElement('div'); row.className = 'card'; row.style.cssText = 'margin:6px 0;padding:8px';
+      var stTxt = t.status === 'playing' ? 'In Progress' : (t.status === 'full' ? 'Full' : 'Open (Waiting for players)');
+      var seats = (4 - (t.free || 0)) + ' / 4 Players';
+      row.innerHTML = '<div><b>' + esc(t.host) + '</b> ' + (t.priv ? '<span class="sm" style="background:#6a3d00;color:#ffd9a0;padding:1px 7px;border-radius:9px">Private (Code Required)</span>' : '<span class="sm" style="background:#14532d;color:#c8f7d6;padding:1px 7px;border-radius:9px">Open</span>') + '</div>' +
+        '<div class="sm">' + seats + (t.names && t.names.length ? ' &middot; ' + esc(t.names.join(', ')) : '') + ' &middot; ' + stTxt + '</div>';
+      var can = t.status === 'waiting' && t.free > 0;
+      var b = D.createElement('button'); b.className = 'sm'; b.textContent = 'Take Seat'; b.disabled = !can; b.style.margin = '4px 6px 0 0';
+      b.onclick = function () { if (t.priv) { promptFor = t.rid; drawTables(r); } else { go(r, t.room); } };
+      row.appendChild(b);
+      if (promptFor === t.rid) {
+        var pr = D.createElement('div'); pr.style.marginTop = '6px';
+        pr.innerHTML = '<input class="w" maxlength="4" placeholder="4-character code" autocapitalize="characters" autocomplete="off" style="width:9em;text-transform:uppercase;font:700 18px Georgia,serif;letter-spacing:.2em;text-align:center"> <button class="sm">Take Seat</button> <button class="sm">Cancel</button><div class="sm" style="color:#ffb4a8"></div>';
+        var inp = pr.querySelector('input'), bs = pr.querySelectorAll('button'), em = pr.querySelector('div');
+        bs[0].onclick = function () { var c2 = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c2.length !== 4) { em.textContent = 'Type the 4-character code.'; return; } go(r, c2, t.rid, em); };
+        bs[1].onclick = function () { promptFor = ''; drawTables(r); };
+        row.appendChild(pr); setTimeout(function () { inp.focus(); }, 0);
+      }
+      d.appendChild(row);
     });
   }
-  function lastRoom() { try { var o = JSON.parse(parent.localStorage.getItem('mjlast') || 'null'); return (o && o.live && Date.now() - o.t < 3 * 3600e3) ? o.room : ''; } catch (e) { return ''; } }
-  function go(r, code) {
+  function lastRoom() { try { var o = JSON.parse(parent.localStorage.getItem('mjlast') || 'null'); return (o && o.live && Date.now() - o.t < 30 * 60e3) ? o.room : ''; } catch (e) { return ''; } }
+  function go(r, code, rid, em) {
     if (busy) { return; } r.joinT = Date.now();
     if (!code || code.length !== 4) { msg = 'Type the 4-letter room code.'; $('rmmsg').innerHTML = esc(msg); return; }
     busy = true; msg = r.state === 'ready' ? 'Joining...' : 'Waking the room server... the first time can take up to a minute.'; $('rmmsg').innerHTML = esc(msg);
     var nm = ($('nm') && $('nm').value) || S.name || 'Friend';
-    r.take(code, nm, ver()).then(function (j) {
+    r.take(code, nm, ver(), rid).then(function (j) {
       busy = false;
       if (j.slot) { msg = ''; try { parent.localStorage.setItem('mjlast', JSON.stringify({ room: code, t: Date.now(), live: 1 })); } catch (e) {} try { net('gjoin', nm, j.offer); } catch (e) {} return; }
-      msg = j.error === 'noroom' ? 'No table has that code. Check it with your friend.' :
+      if ((j.error === 'badcode' || j.error === 'noroom') && em) { em.textContent = 'That code is not right for this table.'; }
+      msg = j.error === 'badcode' ? 'That code is not right for this table.' : j.error === 'playing' ? 'That game has already started.' : j.error === 'noroom' ? 'No table has that code. Check it with your friend.' :
         j.error === 'full' ? 'That table is full (or its invitations are used up). Ask the host to try again.' :
         j.error === 'version' ? 'That table is running a different version of the game. Refresh this page to get the latest, and ask your friend to do the same.' :
         'Could not reach the room server. Try again, or use a long invitation code.';
@@ -1956,6 +1981,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       if (S.lobby === 'host') { hostTick(r); }
       else if (S.lobby === 'join' || S.lobby === 'lost') { guestTick(r); }
       else if ($('w')) { chooseTick(r); }
+      if (S.online && S.online.role === 'host') { r.setInfo({ playing: true, names: (S.online.humans || []).slice(0, 4) }); }
       if (S.lobby === 'host' || (S.online && S.online.role === 'host')) { r.alive(); }
     } catch (e) {}
   }, 600);

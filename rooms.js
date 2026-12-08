@@ -36,15 +36,16 @@
     },
 
     /* ----- hosting ----- */
-    host: null, wantOpen: false, info: { free: 3, name: "" }, offers: {}, offersDirty: false, replies: [], lastAlive: 0, lastLobby: 0, making: null,
+    host: null, wantOpen: false, priv: true, info: { free: 3, name: "", names: [], playing: false }, offers: {}, offersDirty: false, replies: [], lastAlive: 0, lastLobby: 0, making: null,
     async ensureRoom(name, ver) {
       if (R.host) return R.host;
       if (R.making) return R.making;
       R.making = (async () => {
         if (!(await R.wake())) { R.making = null; return null; }
         try {
-          const j = await api("/host", { name: name, ver: ver });
-          if (j.room) { R.host = { room: j.room, key: j.key, ver: ver }; R.offersDirty = true; }
+          const keep = R.lastHost && R.lastHost.name === name ? R.lastHost : null;     // same code again if the server lost the room
+          const j = await api("/host", { name: name, ver: ver, priv: R.priv, code: keep && keep.room, key: keep && keep.key });
+          if (j.room) { R.host = { room: j.room, key: j.key, ver: ver }; R.lastHost = { room: j.room, key: j.key, name: name }; R.offersDirty = true; }
         } catch (e) {}
         R.making = null; return R.host;
       })();
@@ -56,15 +57,15 @@
     setOffers(map) { const a = JSON.stringify(map); if (a !== JSON.stringify(R.offers)) { R.offers = map; R.offersDirty = true; } },
     setOpen(b) { R.wantOpen = !!b; },
     takeReplies() { const r = R.replies; R.replies = []; return r; },
-    async close() { const h = R.host; R.host = null; R.offers = {}; if (h) { try { await api("/close", { room: h.room, key: h.key }); } catch (e) {} } },
+    async close() { const h = R.host; R.host = null; R.lastHost = null; R.offers = {}; if (h) { try { await api("/close", { room: h.room, key: h.key }); } catch (e) {} } },
     link(room) { return MJ.base + "#room=" + room; },
 
     /* ----- joining ----- */
     pending: null,
-    async take(room, name, ver) {
+    async take(room, name, ver, rid) {
       if (!(await R.wake())) return { error: "down" };
       try {
-        const j = await api("/take", { room: room.toUpperCase(), name: name, ver: ver });
+        const j = await api("/take", { room: room.toUpperCase(), name: name, ver: ver, rid: rid || undefined });
         if (j.slot) { R.pending = { room: room.toUpperCase(), slot: j.slot, token: j.token, sent: false }; R.pendingAt = Date.now(); }
         return j;
       } catch (e) { return { error: "down" }; }
@@ -81,12 +82,15 @@
   // one tick every 3 s: heartbeat, offers in, replies out
   setInterval(async () => {
     const h = R.host; if (!h) return;
-    if (Date.now() - R.lastAlive > 45000) { R.close(); return; }          // the host left the online screens: the room is closed
+    if (Date.now() - R.lastAlive > 600000) { R.close(); return; }         // the host left the online screens for 10 minutes: the room is closed
     try {
       if (R.offersDirty) { R.offersDirty = false; await api("/offers", { room: h.room, key: h.key, offers: R.offers }); }
-      const listed = R.wantOpen && Date.now() - R.lastLobby < 12000;     // only while the table is still waiting for players
-      const j = await api("/beat", { room: h.room, key: h.key, open: listed, free: R.info.free, name: R.info.name });
-      if (j._status === 404) { R.host = null; return; }
+      const j = await api("/beat", { room: h.room, key: h.key, priv: R.priv, free: R.info.free, name: R.info.name, names: R.info.names, playing: !!R.info.playing });
+      if (j._status === 404) {                                           // the server forgot the room (restart): put the same room back
+        const k = await api("/host", { name: R.info.name || "Host", ver: h.ver, priv: R.priv, code: h.room, key: h.key });
+        if (!k.room) { R.host = null; } else { R.offersDirty = true; }
+        return;
+      }
       (j.replies || []).forEach((x) => R.replies.push(x));
     } catch (e) {}
   }, 3000);

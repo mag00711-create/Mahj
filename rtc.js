@@ -64,13 +64,70 @@
     });
   }
 
+
+  /* ---------- the relay: a WebSocket through our own room server (no WebRTC, so Brave/Safari/NAT cannot block it) ----------
+     Both browsers connect to  <room server>/ws?ch=<channel>&role=host|guest . The channel id travels inside the invite code.
+     Messages are numbered and acknowledged here, so a short drop of the connection loses nothing: the sides reconnect and
+     the unacknowledged messages are sent again. */
+  const wsBase = () => (window.MJ_ROOMS || "").replace(/\/+$/, "").replace(/^http/i, "ws");
+  const relayOn = () => !!wsBase() && q.get("rtc") !== "1";
+  const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n))).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+  function rsend(P, o) { try { if (P.ws && P.ws.readyState === 1) { P.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; }
+  function prune(P, got) { while (P.outq.length && P.outq[0].n <= got) P.outq.shift(); }
+  function hello(P, r) { rsend(P, { k: "h", got: P.lastIn, r: r ? 1 : 0 }); }
+
+  function relayOpen(P) {
+    if (P.dead) return;
+    let w;
+    try { w = new WebSocket(wsBase() + "/ws?ch=" + P.ch + "&role=" + P.role); } catch (e) { P.retry = setTimeout(() => relayOpen(P), 1500); return; }
+    P.ws = w;
+    w.onopen = () => { P.wsUpAt = Date.now(); };
+    w.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (P.dead || P.ws !== w) return;
+      const k = m.k;
+      if (k === "ready") { if (m.peer) hello(P); else P.peerHere = false; return; }
+      if (k === "peer") { hello(P); return; }
+      if (k === "gone") { P.peerHere = false; return; }
+      P.last = Date.now(); P.peerHere = true;
+      if (k === "h") {                                              // the other side says how much it already has
+        prune(P, m.got || 0);
+        if (!P.opened) { P.opened = true; ev(P.id, "up"); }
+        if (!m.r) hello(P, true);                                    // answer once, so both sides know what the other has
+        P.outq.forEach((x) => rsend(P, { k: "d", n: x.n, s: x.s }));
+      } else if (k === "d") {
+        if (m.n === P.lastIn + 1) { P.lastIn = m.n; ev(P.id, "msg", { s: m.s }); }
+      } else if (k === "p") { prune(P, m.got || 0); rsend(P, { k: "q", t: m.t, got: P.lastIn }); }
+      else if (k === "q") { prune(P, m.got || 0); if (m.t) ev(P.id, "rtt", { ms: Date.now() - m.t }); }
+      else if (k === "x") { down(P, "closed"); }
+    };
+    w.onclose = () => { if (P.ws === w) { P.ws = null; P.peerHere = false; if (!P.dead && !P.quiet) P.retry = setTimeout(() => relayOpen(P), 800); } };
+    w.onerror = () => {};
+  }
+
+  function relayMake(id, role, ch) {
+    const P = { id: id, relay: true, role: role, ch: ch, outq: [], outN: 0, lastIn: 0, opened: false, last: Date.now(), deadline: Date.now() + (role === "host" ? 900000 : 90000), peerHere: false };
+    peers[id] = P;
+    P.timer = setInterval(() => {
+      const now = Date.now();
+      if (P.ws && P.ws.readyState === 1) rsend(P, { k: "p", t: now, got: P.lastIn });
+      if (P.opened) { if (now - P.last > 40000) down(P, "no answer from the other computer"); }
+      else if (now > P.deadline) down(P, "no connection was made");
+    }, 2000);
+    relayOpen(P);
+    return P;
+  }
+
   // ---- one peer
   function down(P, why) {
     if (P.dead) return;
     P.dead = true;
     clearInterval(P.timer);
+    clearTimeout(P.retry);
+    try { if (P.ws) { P.ws.onclose = null; P.ws.close(); } } catch (e) {}
     try { if (P.ch) P.ch.close(); } catch (e) {}
-    try { P.pc.close(); } catch (e) {}
+    try { if (P.pc) P.pc.close(); } catch (e) {}
     if (!P.quiet) ev(P.id, "down", { why: why });
   }
 
@@ -122,7 +179,13 @@
 
   async function op(m) {
     const id = m.id;
-    if (m.op === "offer") {
+    if (m.op === "offer" && relayOn()) {
+      const f = rnd(32), P = relayMake(id, "host", f.slice(0, 32));
+      ev(id, "local", { d: { f: f, m: "ws", u: "w", p: "w", s: "actpass", c: [] } });
+    } else if (m.op === "answer" && m.offer && m.offer.m === "ws") {
+      const f = rnd(32), P = relayMake(id, "guest", String(m.offer.f || "").slice(0, 32));
+      ev(id, "local", { d: { f: f, m: "ws", u: "w", p: "w", s: "active", c: [] } });
+    } else if (m.op === "offer") {
       const P = make(id);
       try {
         wire(P, P.pc.createDataChannel("mj", { ordered: true }));
@@ -139,16 +202,18 @@
       } catch (e) { onerr(P, e); }
     } else if (m.op === "accept") {
       const P = peers[id];
-      if (!P || P.dead) return;
+      if (!P || P.dead || P.relay) return;
       try {
         P.deadline = Date.now() + 45000;
         await P.pc.setRemoteDescription({ type: "answer", sdp: build(m.answer, "answer") });
       } catch (e) { onerr(P, e); }
     } else if (m.op === "send") {
       const P = peers[id];
-      if (P && !P.dead && P.ch && P.ch.readyState === "open") { try { P.ch.send(m.s); } catch (e) { console.log(e); } }
+      if (P && !P.dead && P.relay) { const x = { n: ++P.outN, s: m.s }; P.outq.push(x); if (P.opened && P.peerHere) rsend(P, { k: "d", n: x.n, s: x.s }); }
+      else if (P && !P.dead && P.ch && P.ch.readyState === "open") { try { P.ch.send(m.s); } catch (e) { console.log(e); } }
     } else if (m.op === "close") {
       const P = peers[id];
+      if (P && P.relay) { rsend(P, { k: "x" }); }
       if (P) { P.quiet = true; setTimeout(() => { down(P, "closed"); delete peers[id]; }, 250); }   // a moment, so a goodbye can leave first
     }
   }

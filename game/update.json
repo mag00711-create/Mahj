@@ -1,7 +1,7 @@
 {
- "version": "2026-12-08.72",
+ "version": "2026-12-08.73",
  "date": "2026-12-08",
- "note": "Learn hub (Classic + Siamese), tour offers, demo mode, magnifier, wants badges + Suggest swap, friend boxes",
+ "note": "WebSocket relay (no WebRTC), lobby with Open/Private tables, rooms keep their code",
  "files": [
   "Trainer.py",
   "mj_app.py",
