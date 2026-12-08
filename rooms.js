@@ -45,7 +45,7 @@
         try {
           const keep = R.lastHost && R.lastHost.name === name ? R.lastHost : null;     // same code again if the server lost the room
           const j = await api("/host", { name: name, ver: ver, priv: R.priv, code: keep && keep.room, key: keep && keep.key });
-          if (j.room) { R.host = { room: j.room, key: j.key, ver: ver }; R.lastHost = { room: j.room, key: j.key, name: name }; R.offersDirty = true; }
+          if (j.room) { R.host = { room: j.room, key: j.key, ver: ver, sid: j.sid }; R.lastHost = { room: j.room, key: j.key, name: name }; R.offersDirty = true; }
         } catch (e) {}
         R.making = null; return R.host;
       })();
@@ -57,7 +57,7 @@
     setOffers(map) { const a = JSON.stringify(map); if (a !== JSON.stringify(R.offers)) { R.offers = map; R.offersDirty = true; } },
     setOpen(b) { R.wantOpen = !!b; },
     takeReplies() { const r = R.replies; R.replies = []; return r; },
-    async close() { const h = R.host; R.host = null; R.lastHost = null; R.offers = {}; if (h) { try { await api("/close", { room: h.room, key: h.key }); } catch (e) {} } },
+    async close() { const h = R.host; R.host = null; try { MJ.spec && MJ.spec.castStop(); } catch (e) {} R.lastHost = null; R.offers = {}; if (h) { try { await api("/close", { room: h.room, key: h.key }); } catch (e) {} } },
     link(room) { return MJ.base + "#room=" + room; },
 
     /* ----- joining ----- */
@@ -88,7 +88,7 @@
       const j = await api("/beat", { room: h.room, key: h.key, priv: R.priv, free: R.info.free, name: R.info.name, names: R.info.names, playing: !!R.info.playing });
       if (j._status === 404) {                                           // the server forgot the room (restart): put the same room back
         const k = await api("/host", { name: R.info.name || "Host", ver: h.ver, priv: R.priv, code: h.room, key: h.key });
-        if (!k.room) { R.host = null; } else { R.offersDirty = true; }
+        if (!k.room) { R.host = null; } else { R.host.sid = k.sid || R.host.sid; R.offersDirty = true; }
         return;
       }
       (j.replies || []).forEach((x) => R.replies.push(x));

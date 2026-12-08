@@ -957,7 +957,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 33'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 34'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1229,7 +1229,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 33</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 34</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1921,8 +1921,9 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
   }
   function drawTables(r) {
     var d = $('rmtab'); if (!d) { return; }
-    var key = JSON.stringify(tables) + '|' + promptFor;
+    var key = JSON.stringify((tables || []).map(function (t) { return [t.rid, t.host, t.free, t.status, t.priv, t.names]; })) + '|' + promptFor + '|' + (tables === null) + '|' + r.state;
     if (d.getAttribute('data-k') === key) { return; } d.setAttribute('data-k', key);
+    var oldI = d.querySelector('input'), keepVal = oldI ? oldI.value : '', hadFocus = !!oldI && D.activeElement === oldI;
     if (tables === null) { d.innerHTML = '<small>Looking for tables...' + (r.state === 'waking' ? ' (waking the room server, up to a minute)' : '') + '</small>'; return; }
     if (!tables.length) { d.innerHTML = '<small>No tables right now. Ask a friend to host one.</small>'; return; }
     d.innerHTML = '<h3>Lobby</h3>';
@@ -1936,13 +1937,16 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
       var b = D.createElement('button'); b.className = 'sm'; b.textContent = 'Take Seat'; b.disabled = !can; b.style.margin = '4px 6px 0 0';
       b.onclick = function () { if (t.priv) { promptFor = t.rid; drawTables(r); } else { go(r, t.room); } };
       row.appendChild(b);
-      if (promptFor === t.rid) {
+      var vb = D.createElement('button'); vb.className = 'sm'; vb.textContent = 'View'; vb.style.margin = '4px 6px 0 0';
+      vb.onclick = function () { if (t.priv) { promptFor = 'v' + t.rid; drawTables(r); } else { try { parent.MJ.spec.view(t.room, '', t.host + "'s table"); } catch (e) {} } };
+      row.appendChild(vb);
+      if (promptFor === t.rid || promptFor === 'v' + t.rid) {
         var pr = D.createElement('div'); pr.style.marginTop = '6px';
-        pr.innerHTML = '<input class="w" maxlength="4" placeholder="4-character code" autocapitalize="characters" autocomplete="off" style="width:9em;text-transform:uppercase;font:700 18px Georgia,serif;letter-spacing:.2em;text-align:center"> <button class="sm">Take Seat</button> <button class="sm">Cancel</button><div class="sm" style="color:#ffb4a8"></div>';
+        pr.innerHTML = '<input class="w" maxlength="4" placeholder="4-character code" autocapitalize="characters" autocomplete="off" style="width:9em;text-transform:uppercase;font:700 18px Georgia,serif;letter-spacing:.2em;text-align:center"> <button class="sm">' + (promptFor.charAt(0) === 'v' ? 'View' : 'Take Seat') + '</button> <button class="sm">Cancel</button><div class="sm" style="color:#ffb4a8"></div>';
         var inp = pr.querySelector('input'), bs = pr.querySelectorAll('button'), em = pr.querySelector('div');
-        bs[0].onclick = function () { var c2 = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c2.length !== 4) { em.textContent = 'Type the 4-character code.'; return; } go(r, c2, t.rid, em); };
+        bs[0].onclick = function () { var c2 = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c2.length !== 4) { em.textContent = 'Type the 4-character code.'; return; } if (promptFor.charAt(0) === 'v') { promptFor = ''; try { parent.MJ.spec.view(c2, t.rid, t.host + "'s table"); } catch (e) {} drawTables(r); return; } go(r, c2, t.rid, em); };
         bs[1].onclick = function () { promptFor = ''; drawTables(r); };
-        row.appendChild(pr); setTimeout(function () { inp.focus(); }, 0);
+        row.appendChild(pr); inp.value = keepVal; setTimeout(function () { if (hadFocus || !keepVal) { inp.focus(); } }, 0);
       }
       d.appendChild(row);
     });
@@ -1973,10 +1977,58 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     b.onclick = function () { MJp().friends.open(); }; row.appendChild(b);
   }
 
+
+  /* ----- help when the room server cannot be reached (Brave Shields is the usual cause) ----- */
+  var BRAVE = false, braveAsked = false, since = 0;
+  function askBrave() {
+    if (braveAsked) { return; } braveAsked = true;
+    try { var nb = (parent.navigator && parent.navigator.brave) || navigator.brave; if (nb && nb.isBrave) { nb.isBrave().then(function (v) { BRAVE = !!v; }); } } catch (e) {}
+  }
+  function braveSeen() { try { return parent.localStorage.getItem('mjbraveok') === '1'; } catch (e) { return false; } }
+  function braveSet() { try { parent.localStorage.setItem('mjbraveok', '1'); } catch (e) {} }
+  var STEPS = '<ol style="margin:6px 0 6px 18px;padding:0">' +
+    '<li>Look at the right-hand end of the address bar and tap the <b>orange lion icon</b> <span style="display:inline-block;background:#fb542b;color:#fff;border-radius:6px;padding:0 6px;font-size:13px">&#129409;</span>.</li>' +
+    '<li>Switch the big toggle at the top <b>off</b>, so it says <i>Shields are DOWN for this site</i>.</li>' +
+    '<li>The page reloads. If it does not, reload it yourself and open Multiplayer again.</li></ol>' +
+    '<div class="sm">This only turns Shields off for this game, not for the rest of the web.</div>';
+
+  function specState() {
+    try {
+      if (S.online && S.online.role === 'host' && S.names && S.names.length === 4 && S.hand_no) {
+        var ps = [], i;
+        for (i = 0; i < 4; i++) { ps.push({ name: S.names[i], wind: S.winds && S.winds[i], hands: [{ count: (S.conc || [])[i] || 0, sets: (S.sets || [])[i] || [] }], disc: ((S.disc || [])[i] || []).map(function (d) { return d[0]; }) }); }
+        return { kind: 'n', title: 'Classic Mah Jong', wall: S.wall, turn: S.turn, over: S.phase === 'over', msg: S.phase === 'over' ? 'This hand is finished' : '', players: ps };
+      }
+    } catch (e) {}
+    return { kind: 'wait' };
+  }
+  function helpNote(r) {
+    var w = inW(); askBrave(); var b = $('bravebox');
+    if (!w || !(S.lobby === 'host' || S.lobby === 'join' || S.lobby === 'lost' || $('w'))) { if (b) { b.remove(); } since = 0; return; }
+    if (!since) { since = Date.now(); }
+    var failing = r.state === 'down' || (r.state === 'waking' && Date.now() - since > 25000) || (S.lobby === 'join' && tables === null && r.state === 'ready' && Date.now() - since > 12000);
+    var mode = failing ? 'fail' : (BRAVE && !braveSeen() ? 'first' : '');
+    if (!mode) { if (b) { b.remove(); } return; }
+    var key = mode + '|' + BRAVE;
+    if (b && b.getAttribute('data-k') === key) { return; }
+    if (!b) { b = D.createElement('div'); b.id = 'bravebox'; b.className = 'card'; b.style.cssText = 'border:2px solid #e8c66a;background:#2b2410'; w.insertBefore(b, w.firstChild); }
+    b.setAttribute('data-k', key);
+    var h;
+    if (mode === 'fail') {
+      h = '<h3>Cannot reach the multiplayer server</h3>' + (BRAVE ? '<div>You are using <b>Brave</b>. Its Shields are the usual reason. To fix it:</div>' + STEPS : '<div>Check your internet connection and try again. If the server was asleep it can take up to a minute to wake up. Some privacy or ad-blocking settings can also block it: try turning them off for this site.</div>');
+    } else {
+      h = '<h3>Using Brave?</h3><div>Brave\'s Shields can block online play. If a table does not appear or a friend cannot join, do this:</div>' + STEPS + '<div style="margin-top:6px"><button class="sm" id="braveok">Got it</button></div>';
+    }
+    b.innerHTML = h;
+    var ok = $('braveok'); if (ok) { ok.onclick = function () { braveSet(); b.remove(); }; }
+  }
+
   setInterval(function () {
     var r = R(); if (!r) { return; }
     try {
       if (!window.S) { return; }
+      helpNote(r);
+      if (S.lobby === 'host' || (S.online && S.online.role === 'host')) { try { parent.MJ.spec.cast(specState()); } catch (e) {} }
       if (S.online) { r.retry = 0; }
       if (S.lobby === 'host') { hostTick(r); }
       else if (S.lobby === 'join' || S.lobby === 'lost') { guestTick(r); }

@@ -1,7 +1,7 @@
 {
- "version": "2026-12-08.73",
+ "version": "2026-12-08.74",
  "date": "2026-12-08",
- "note": "WebSocket relay (no WebRTC), lobby with Open/Private tables, rooms keep their code",
+ "note": "Spectate (View) in standard and Siamese multiplayer, Brave Shields help, demo mode easier to find, private code box no longer clears, Siamese laptop/phone layout improvements.",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -26,10 +26,10 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "b365f4c655d78e122da0ed0c846660f8c49f48c1c9fbdddc5a5f81b96d50bd62",
+  "Trainer.py": "1c5cb396e1b01f9861a219f096435278cb06ea23e631cbcc3eea5f7855c8261a",
   "mj_app.py": "995eb1028f71f7e2fea690aa316c6583a2c0914646e7e1f47ecd4af505720c75",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
-  "mj_page.py": "5324f115ecb23c37aed9259495075750e56aeece04b03438fc43b3890693dc05",
+  "mj_page.py": "bccf43ef160de093f7b0e39fa92cf42a178bccbf53287fe43747f36dadeac310",
   "mj_tablegen.py": "141d69a3366d632b6b7562725416808238d9a5fba0e73df11e28313e5682f785",
   "mj_update.py": "be6b5daa24eedf2e3694e4eca7b0bdb3c627140b97a72a6d6d5822189c0321dd",
   "mj_web.py": "bdf3b99ef55b9d69cc5f1d8517ddb3ced8d9627813f626b35fa5764abfa29219",
@@ -43,7 +43,7 @@
   "mj_online.py": "2d1d0176f65b405cc0356c41b49e832423633b88a991ea91d6b1e79f62be7599",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
   "mj_tour.py": "b8085beb82daa27588441d002a90fbecb8fa2b2af8e9ca23cefec7ba79537f2c",
-  "mj_siam_page.py": "9536ced4d79c9b024afa41d2ce96106bf7dc8e8abf3668a1a33194eab5b582ec",
+  "mj_siam_page.py": "80efe7421d14e01d2b2a88b4a4c0bb38798cf7a94ef4d65af063aeb266917da2",
   "mj_siam_app.py": "ceb69b36464efe67e94f0c4fc9dbafe8ced13a43cd08038e1940d28e30d60abd",
   "mj_siamese.py": "4c243eb4c053bbb8047de52e1d9d6f695fc99f824c6b63044cda729818722170",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
