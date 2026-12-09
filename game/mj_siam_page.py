@@ -117,6 +117,9 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 }
 #smchat{display:none;flex-direction:column;background:#10201a;border:1px solid #2f5a42;border-radius:10px;margin:2px 6px;min-height:0}
 #smchat.on{display:flex}
+#smchat{position:relative}#smfb{position:absolute;top:2px;right:4px;z-index:2;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:700;background:#26382d;border:1px solid #4f6d5a;color:#f4ecd0}
+#smfv{display:none;flex:1;min-height:0;overflow:hidden}#smfv .fvw{padding-right:62px !important}#smchat.fv #smfv{display:block}#smchat.fv #smst,#smchat.fv #smcl,#smchat.fv #smcin{display:none !important}
+#bfr{padding:4px 9px !important}#top button.arr,#smfb.arr{animation:cfl 1s infinite;border-color:#ffd54a !important}#smcl .cn.ask{text-decoration:underline;cursor:pointer}
 #smcl{flex:1;min-height:0;overflow-y:auto;padding:4px 8px;font-size:13px;line-height:1.3}
 #smcl .cm{margin:2px 0;word-wrap:break-word}#smcl .cm b{color:#9fd3a8}#smcl .cm.me b{color:#e8c66a}
 #smcin{flex:none;display:flex;gap:4px;padding:4px}
@@ -143,11 +146,11 @@ body.demog #mid,body.demog #bar,body.demog #coach{pointer-events:none}
 """
 
 BODY = r"""
-<div id="top"><button id="bsmnu">&#9776; Menu</button><button id="blobby" style="display:none">Lobby</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfull" title="Full screen">&#9974;</button><button id="bchat" style="display:none">Chat</button></div>
+<div id="top"><button id="bsmnu">&#9776; Menu</button><button id="bfr" title="Friends online">&#128101; 0</button><button id="blobby" style="display:none">Lobby</button><div class="tt">SIAMESE</div><button id="bauto">Autoplay</button><button id="bfull" title="Full screen">&#9974;</button><button id="bchat" style="display:none">Chat</button></div>
 <div id="smmnu"><button id="smrules">Rules</button><button id="smset">Settings</button><button id="smlearn">Learn hub (how to play)</button><button id="sminv" style="display:none">Invite a friend</button><button id="smfull">Full screen</button><button id="smleave">Leave game</button><button id="smdemo" style="display:none">Demo mode</button></div>
 <div id="opp"></div>
 <div id="mid"><div id="main"></div><div id="strip"><button id="pup">&#9650;</button><i></i><i></i><button id="psw" disabled>SWAP</button><button id="pdn">&#9660;</button></div></div>
-<div id="smchat"><div id="smst"></div><div id="smcl"></div><div id="smcin"><input id="smcx" maxlength="200" placeholder="Message" autocomplete="off"><button id="smcs">Send</button></div></div>
+<div id="smchat"><button id="smfb" title="Friends online: tap to switch between the table chat and your friends">&#128101; 0</button><div id="smfv"></div><div id="smst"></div><div id="smcl"></div><div id="smcin"><input id="smcx" maxlength="200" placeholder="Message" autocomplete="off"><button id="smcs">Send</button></div></div>
 <div id="frb"></div>
 <div id="bar"></div>
 <div id="coach"></div>
@@ -521,19 +524,22 @@ function magHide(){if(magEl){magEl.style.display='none';}}
   },{passive:true});
   document.addEventListener('touchcancel',function(){magDown=false;magHold=false;magHide();},{passive:true});
 })();
-var chatOpen=false, chatSeen=0, chatAuto=false, chatTmr=0, chatLen=-1;
+var fvMode=false, chatOpen=false, chatSeen=0, chatAuto=false, chatTmr=0, chatLen=-1;
 function chatTimer(){clearTimeout(chatTmr);chatTmr=0;if(chatOpen&&chatAuto){chatTmr=setTimeout(function(){if(chatOpen&&chatAuto){chatOpen=false;chatAuto=false;draw();}},10000);}}
 function drawChat(){
   var L=(S0&&S0.chat)||[], c=$('smchat');
-  if(!S0||!S0.online){c.classList.remove('on');document.body.classList.remove('chat');return;}
+  if(!S0||(!S0.online&&!(chatOpen&&fvMode))){c.classList.remove('on');c.classList.remove('fv');document.body.classList.remove('chat');return;}
+  if(!S0.online&&!chatOpen){fvMode=false;}
+  if(fvMode){chatAuto=false;}
   if(chatLen<0){chatLen=L.length;}
   else if(L.length>chatLen){var lm=L[L.length-1];chatLen=L.length;if(lm&&!lm[2]){if(!chatOpen){chatOpen=true;chatAuto=true;}chatTimer();}}
   var wide=innerWidth>=900;
   if(wide&&c.parentNode!==document.body){document.body.insertBefore(c,$('bar'));}
   else if(!wide&&c.parentNode!==document.body){document.body.insertBefore(c,$('bar'));}
-  c.classList.toggle('on',chatOpen);document.body.classList.toggle('chat',chatOpen);
+  c.classList.toggle('on',chatOpen);c.classList.toggle('fv',fvMode&&chatOpen);document.body.classList.toggle('chat',chatOpen);
+  if(chatOpen&&fvMode){try{parent.MJ.fview($('smfv'));}catch(e){}}
   if(chatOpen){chatSeen=L.length;var box=$('smcl');
-    box.innerHTML=L.map(function(m){return '<div class="cm'+(m[2]?' me':'')+'"><b>'+esc(m[0])+':</b> '+esc(m[1])+'</div>';}).join('');box.scrollTop=box.scrollHeight;}
+    box.innerHTML=L.map(function(m){return '<div class="cm'+(m[2]?' me':'')+'"><b class="cn'+((!m[2]&&S0.fr&&S0.fr.ok)?' ask':'')+'">'+esc(m[0])+':</b> '+esc(m[1])+'</div>';}).join('');box.scrollTop=box.scrollHeight;}
   $('bchat').className=(!chatOpen&&L.length>chatSeen)?'fl':(chatOpen?'on':'');
 }
 var frShow=0, frKind='', frDis=0, frNext=0, frGot=false, frDone='';
@@ -597,7 +603,7 @@ function coachSize(){
 function draw(){
   if(!S0||S0.phase==='idle'){return;}
   $('bauto').textContent=S0.auto?'Stop auto':'Autoplay'; $('bauto').className=S0.auto?'on':'';
-  $('bauto').style.display=S0.online?'none':''; $('bchat').style.display=S0.online?'':'none'; $('blobby').style.display=S0.online?'':'none'; $('sminv').style.display=(S0.online&&!S0.guest)?'':'none'; drawChat();
+  $('bauto').style.display=S0.online?'none':''; $('bfr').style.display=S0.online?'none':''; $('bchat').style.display=S0.online?'':'none'; $('blobby').style.display=S0.online?'':'none'; $('sminv').style.display=(S0.online&&!S0.guest)?'':'none'; drawChat();
   var dm=$('smdemo'); dm.style.display=(S0.online&&!S0.guest)?'':'none'; dm.textContent=S0.demo?'Demo mode on':'Demo mode off'; dm.className=S0.demo?'on':'';
   document.body.classList.toggle('demo',!!S0.demo); document.body.classList.toggle('demog',!!(S0.demo&&S0.guest));
   var nA=ms.filter(function(m){return m.h===0;}).length, nB=ms.length-nA, rdy=!S0.auto&&nA>0&&nA===nB&&page===0;
@@ -777,7 +783,11 @@ function goFull(){try{if(window.py_fullscreen){py_fullscreen();}else if(document
 $('smfull').onclick=goFull;$('bfull').onclick=goFull;
 $('sminv').onclick=function(){call('lobby');};
 $('smdemo').onclick=function(){call('demo',S0&&S0.demo?0:1);};
-$('bchat').onclick=function(){chatOpen=!chatOpen;chatAuto=false;clearTimeout(chatTmr);if(chatOpen){chatSeen=(S0&&S0.chat||[]).length;}draw();if(chatOpen){setTimeout(function(){try{$('smcx').focus();}catch(e){}},50);}};
+$('bfr').onclick=function(){if(chatOpen&&fvMode){chatOpen=false;fvMode=false;}else{chatOpen=true;fvMode=true;chatAuto=false;clearTimeout(chatTmr);}draw();};
+$('smfb').onclick=function(){if(S0&&S0.online){fvMode=!fvMode;}else{chatOpen=false;fvMode=false;}draw();if(!fvMode&&chatOpen){setTimeout(function(){try{$('smcx').focus();}catch(e){}},50);}};
+$('smcl').onclick=function(e){var n=e.target.closest&&e.target.closest('.cn.ask');if(n&&S0&&S0.fr&&S0.fr.ok){call('frq');frKind='sent';frShow=Date.now()+2500;$('frb').dataset.k='';drawFr();}};
+setInterval(function(){var n=0,ar=false;try{n=parent.MJ.friendsOnline();ar=parent.MJ.friendsArrived();}catch(e){}var t='\uD83D\uDC65 '+n;['bfr','smfb'].forEach(function(i){var x=$(i);if(x){if(x.textContent!==t){x.textContent=t;}x.style.color=n?'#46d36b':'';x.classList.toggle('arr',ar&&!(i==='smfb'&&!chatOpen));}});$('bchat').classList.toggle('arr',ar&&!chatOpen);},1500);
+$('bchat').onclick=function(){if(fvMode&&chatOpen){fvMode=false;draw();return;}chatOpen=!chatOpen;chatAuto=false;clearTimeout(chatTmr);if(chatOpen){chatSeen=(S0&&S0.chat||[]).length;}draw();if(chatOpen){setTimeout(function(){try{$('smcx').focus();}catch(e){}},50);}};
 function chatSend(){var x=$('smcx'),t=x.value.trim();if(t){call('chat',t);}x.value='';}
 $('smcs').onclick=chatSend;$('smcx').oninput=function(){chatAuto=false;clearTimeout(chatTmr);};$('smcx').onkeydown=function(e){if(e.key==='Enter'){chatSend();}};
 $('bauto').onclick=function(){sel=null;ms=[];sw=null;lk=null;call('auto');};

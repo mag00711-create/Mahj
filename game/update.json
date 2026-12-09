@@ -1,7 +1,7 @@
 {
- "version": "2026-12-09.75",
+ "version": "2026-12-09.76",
  "date": "2026-12-08",
- "note": "Friends chip in every mode with Do Not Disturb, clearer Stop watching, tidier Ready screen, wider A/B buttons.",
+ "note": "Friends list and chat inside every chat box, friends button in single player, friend requests from names, updated guide.",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -26,7 +26,7 @@
   "handtable.npz"
  ],
  "sha256": {
-  "Trainer.py": "1c5cb396e1b01f9861a219f096435278cb06ea23e631cbcc3eea5f7855c8261a",
+  "Trainer.py": "cdf38c2729297e27075f5f411cf11475628a3ca7eebb3f2d859898aa13a89bdc",
   "mj_app.py": "995eb1028f71f7e2fea690aa316c6583a2c0914646e7e1f47ecd4af505720c75",
   "mj_engine.py": "5f28ac60fb27eda3bc61ce8c31bda61f6a086f87f2a1b40ef8825b7d91d6dae6",
   "mj_page.py": "c12c03704715396dfe6698d3e3aafef42a4097dc92d8296cf73addef3d33310f",
@@ -43,7 +43,7 @@
   "mj_online.py": "2d1d0176f65b405cc0356c41b49e832423633b88a991ea91d6b1e79f62be7599",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
   "mj_tour.py": "b8085beb82daa27588441d002a90fbecb8fa2b2af8e9ca23cefec7ba79537f2c",
-  "mj_siam_page.py": "e1ed717002d7a7f7db9bb100fc73cf6e4cb4fac04986b7fca14eb6913c8c0026",
+  "mj_siam_page.py": "fa5b1af0589940e17e051b1b646f4efcd2b0011c798edfdce198ad463d7ea676",
   "mj_siam_app.py": "ceb69b36464efe67e94f0c4fc9dbafe8ced13a43cd08038e1940d28e30d60abd",
   "mj_siamese.py": "4c243eb4c053bbb8047de52e1d9d6f695fc99f824c6b63044cda729818722170",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"

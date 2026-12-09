@@ -653,6 +653,14 @@ body.phone #felt{padding-top:1px !important}
 
 body.phone .xl{display:none !important}
 body.phone .xs{display:inline !important}
+
+#phcp #phfv{display:none;height:150px;overflow:hidden}
+#phcp.fv #phfv{display:block}
+#phcp.fv .ml,#phcp.fv .qk,#phcp.fv .in{display:none !important}
+#phcp.fv .hd button:not(#phcf):not(#phcx){display:none !important}
+#phcp.solo #phcf{display:none !important}
+#phcp #phcf{font-weight:700}
+#phfr.arr,#phgc.arr{animation:dmfl 1.1s infinite;border-color:#ffd54a !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -957,7 +965,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 35'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 36'; }
     liteWatch(); hostNote();
   }
   window.addEventListener('resize', check);
@@ -1164,7 +1172,13 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (u && !has) { var s = D.createElement('span'); s.className = 'fre'; s.textContent = '\u2709'; fr.appendChild(s); }
     else if (!u && has) { fr.querySelector('.fre').remove(); }
   }
-  setInterval(function () { if (on) { unreadMark(); } }, 3000);
+  function friendBits() {
+    var n = 0; try { n = parent.MJ.friendsOnline(); } catch (e) {}
+    var c = $('phcf'); if (c) { var t = '\uD83D\uDC65 ' + n; if (c.textContent !== t) { c.textContent = t; } c.style.color = n ? '#46d36b' : ''; }
+    var arr = false; try { arr = parent.MJ.friendsArrived(); } catch (e) {}
+    ['phfr', 'phgc'].forEach(function (id) { var x = $(id); if (x) { x.classList.toggle('arr', arr); } });
+  }
+  setInterval(function () { if (on) { unreadMark(); friendBits(); } }, 1500);
   function FR() { try { return parent.MJ && parent.MJ.friends; } catch (e) { return null; } }
   function friendsOn() {
     var o = {}, n = 0;
@@ -1229,7 +1243,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 35</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 36</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1552,12 +1566,13 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var me = ME(), L = (S.chat || []).filter(function (m) { return cpTarget ? (m.to && (m.n === me ? m.to : m.n) === cpTarget && (m.n === me || m.n === cpTarget)) : !m.to; }).filter(function (m) { return String(m.x).charAt(0) !== '\u0001'; });
     var sig = cpTarget + '|' + L.length + '|' + (L.length ? L[L.length - 1].x : ''); var ml = $('phcl');
     $('phct').textContent = cpTarget ? 'Private chat with ' + cpTarget : 'Table chat (everyone)';
+    if (p.classList.contains('fv')) { $('phct').textContent = 'Friends'; }
     $('phcd').style.display = cpTarget && seatOf(cpTarget) > 0 ? '' : 'none';
     $('phcg').style.display = cpTarget ? '' : 'none';
     $('phca').style.display = cpTarget && !isFriend(cpTarget) ? '' : 'none';
     if (ml.getAttribute('data-s') !== sig) {
       ml.setAttribute('data-s', sig); ml.innerHTML = '';
-      L.forEach(function (m) { var d = D.createElement('div'); if (m.k === 's') { d.className = 's'; d.textContent = m.x; } else { var b = D.createElement('b'); b.textContent = m.n + ': '; d.appendChild(b); d.appendChild(D.createTextNode(m.x)); } ml.appendChild(d); });
+      L.forEach(function (m) { var d = D.createElement('div'); if (m.k === 's') { d.className = 's'; d.textContent = m.x; } else { var b = D.createElement('b'); b.textContent = m.n + ': '; if (m.n !== me && !isFriend(m.n) && S.online) { b.style.cssText = 'text-decoration:underline;cursor:pointer'; b.title = 'Send a friend request'; b.onclick = (function (nm) { return function () { friendAsk(nm); }; })(m.n); } d.appendChild(b); d.appendChild(D.createTextNode(m.x)); } ml.appendChild(d); });
       ml.scrollTop = ml.scrollHeight;
     }
   }
@@ -1565,16 +1580,25 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var p = $('phcp');
     if (!p) {
       p = D.createElement('div'); p.id = 'phcp';
-      p.innerHTML = '<div class="hd"><span id="phct"></span><button id="phcg">Everyone</button><button id="phca">Add friend</button><button id="phcd">Discards</button><button id="phcx">Close</button></div><div class="ml" id="phcl"></div><div class="qk" id="phcq"></div><div class="in"><input id="phci" maxlength="200" placeholder="Type a message" enterkeyhint="send"><button id="phcs">Send</button></div>';
+      p.innerHTML = '<div class="hd"><span id="phct"></span><button id="phcg">Everyone</button><button id="phca">Add friend</button><button id="phcd">Discards</button><button id="phcf" title="Friends online">\uD83D\uDC65 0</button><button id="phcx">Close</button></div><div id="phfv"></div><div class="ml" id="phcl"></div><div class="qk" id="phcq"></div><div class="in"><input id="phci" maxlength="200" placeholder="Type a message" enterkeyhint="send"><button id="phcs">Send</button></div>';
       D.body.appendChild(p);
-      $('phca').onclick = function () { friendAsk(cpTarget); }; $('phcx').onclick = closeChat; $('phcg').onclick = function () { openChat(''); };
+      $('phca').onclick = function () { friendAsk(cpTarget); }; $('phcx').onclick = closeChat; $('phcf').onclick = function () { var q = $('phcp'); if (q.classList.contains('fv') && !q.classList.contains('solo')) { q.classList.remove('fv'); renderPanel(); } else { showFriends(); } }; $('phcg').onclick = function () { openChat(''); };
       $('phcd').onclick = function () { var q = seatOf(cpTarget); closeChat(); if (q > 0 && window.toggleOpen) { window.toggleOpen(q); } };
       var send = function () { var x = $('phci'), t = x.value.trim(); if (t && window.py_net) { window.py_net('chat', t, cpTarget); } x.value = ''; };
       $('phcs').onclick = send; $('phci').onkeydown = function (e) { if (e.key === 'Enter') { send(); } };
       var q = window.QUICK || ['Hello!', 'Good luck', 'Well played', 'One moment'];
       q.forEach(function (t) { var b = D.createElement('button'); b.textContent = t; b.onclick = function () { if (window.py_net) { window.py_net('chat', t, cpTarget); } }; $('phcq').appendChild(b); });
     }
-    cpTarget = k || ''; cpOpen = true; p.classList.add('on'); $('phcl').removeAttribute('data-s'); renderPanel(); decorate();
+    p.classList.remove('fv'); p.classList.remove('solo'); cpTarget = k || ''; cpOpen = true; p.classList.add('on'); $('phcl').removeAttribute('data-s'); renderPanel(); decorate();
+  }
+  function showFriends() {
+    var p = $('phcp'); if (!p) { openChat(''); p = $('phcp'); }
+    p.classList.add('fv'); p.classList.toggle('solo', !S.online); p.classList.add('on'); cpOpen = true; $('phct').textContent = 'Friends';
+    try { parent.MJ.fview($('phfv')); } catch (e) {} decorate();
+  }
+  function friendsBtn() {
+    var p = $('phcp');
+    if (cpOpen && p && p.classList.contains('fv')) { closeChat(); } else { if (!p || !cpOpen) { openChat(''); } showFriends(); }
   }
   function closeChat() { cpOpen = false; var p = $('phcp'); if (p) { p.classList.remove('on'); } decorate(); }
   D.addEventListener('click', function (e) {
@@ -1621,7 +1645,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     if (!window.S || !D.getElementById('felt')) { return; }
     if (!$('phfr')) {
       var f = D.createElement('button'); f.id = 'phfr'; f.setAttribute('aria-label', 'Friends');
-      f.onclick = function () { try { parent.MJ.friends.open(); } catch (e) {} }; D.body.appendChild(f);
+      f.onclick = function () { if (window.S && S.online) { try { parent.MJ.friends.open(); } catch (e) {} } else { friendsBtn(); } }; D.body.appendChild(f);
     }
     if (!GC) {
       var g = GC = D.createElement('button'); g.id = 'phgc'; g.setAttribute('aria-label', 'Table chat');

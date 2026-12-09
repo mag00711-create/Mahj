@@ -146,7 +146,7 @@
         if (seen.indexOf(m.i) >= 0 || !known[m.f]) return;           // already have it, or not from one of your friends
         seen.push(m.i);
         const l = F.thread(m.f); l.push({ m: m.i, me: 0, t: m.t, x: m.x }); F.putThread(m.f, l);
-        if (F.viewing === m.f && panelEl && !document.hidden) { /* being read */ } else {
+        if (F.viewing === m.f && (panelEl || F.fvOn) && !document.hidden) { /* being read */ } else {
           const u = F.unreadMap(); u[m.f] = (u[m.f] || 0) + 1; ls.set("mjunread", JSON.stringify(u));
           fresh++; if (MJ.say && !panelEl && !F.dnd) MJ.say("\u2709 " + (known[m.f].name || m.n || "A friend") + ": " + m.x.slice(0, 80));
         }
@@ -161,6 +161,11 @@
         const ack = F.ackq.slice(0, 100);
         const j = await api("/presence", { id: F.id, name: F.name, friends: F.list().map((x) => x.id), room: R.host ? R.host.room : "", ack: ack, dnd: F.dnd ? 1 : 0 }, 15000);
         F.ackq = F.ackq.filter((i) => ack.indexOf(i) < 0);
+        if (j.friends) {
+          const nowOn = {}; j.friends.forEach((x) => { if (x.online) nowOn[x.id] = x.name; });
+          if (F.prevOn) { for (const k in nowOn) if (!F.prevOn[k] && !F.dnd) { F.arrT = Date.now(); F.arrName = nowOn[k]; } }
+          F.prevOn = nowOn;
+        }
         if (j.friends) { F.status = j; F.take(j.msgs); if (F.onchange) F.onchange(); if (F.checkInvites) F.checkInvites(); }
         F.flush();
       } catch (e) {}
@@ -368,7 +373,8 @@
       chip.style.left = x + "px"; chip.style.top = y + "px";
     };
     const upd = () => {
-      const show = R.enabled() && F.name && F.list().length && !MJ.specView && !panelEl;
+      let inGame = false; try { const g = document.getElementById("game").contentWindow; inGame = !!((g.S && g.S.phase && g.S.phase !== "idle") || (g.S0 && g.S0.phase && g.S0.phase !== "idle")); } catch (e) {}
+      const show = R.enabled() && F.name && F.list().length && !MJ.specView && !panelEl && !inGame;     // in a game the chat boxes carry the friends icon
       chip.style.display = show ? "flex" : "none"; if (!show) return;
       const on = (F.status.friends || []).filter((x) => x.online).length, u = F.unreadTotal();
       chip.classList.toggle("off", !on || F.dnd); chip.classList.toggle("dnd", F.dnd); chip.classList.toggle("fl", !!u && !F.dnd);
@@ -387,6 +393,53 @@
     setInterval(upd, 1500); setTimeout(upd, 800);
     MJ.chipUpd = upd;
   })();
+
+  /* ---------- the friends view that goes INSIDE a game's chat box: online friends list, tap a name to chat. MJ.fview(boxElement) ---------- */
+  MJ.friendsOnline = () => (F.status.friends || []).filter((x) => x.online).length;
+  MJ.friendsArrived = () => !!F.arrT && Date.now() - F.arrT < 9000;
+  MJ.fview = (box) => {
+    if (box._fv) { box._fv(true); return; }
+    const doc = box.ownerDocument;
+    if (!doc.getElementById("mjfvcss")) { const st = doc.createElement("style"); st.id = "mjfvcss"; st.textContent = ".fvw{display:flex;flex-direction:column;gap:4px;height:100%;min-height:0;box-sizing:border-box;padding:4px 8px;color:#f4ecd0;font:13px/1.3 system-ui,sans-serif}.fvw .hr{display:flex;align-items:center;gap:6px;flex:none}.fvw .hr b{flex:1;color:#e8c66a}.fvw button{border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;padding:0 10px;height:26px;font:600 12px system-ui}.fvw button.pri{background:#e8c66a;color:#241a05;border-color:#e8c66a}.fvw .ls{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px}.fvw .fr{display:flex;align-items:center;gap:8px;height:30px;flex:none;padding:0 8px;text-align:left;width:100%;box-sizing:border-box;opacity:.7}.fvw .fr.on{opacity:1}.fvw .dt{width:10px;height:10px;border-radius:50%;background:#6b6b6b;flex:none}.fvw .on .dt{background:#46d36b;box-shadow:0 0 6px #46d36b}.fvw .fr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvw .ub{background:#e8c66a;color:#241a05;border-radius:9px;padding:0 6px;font-size:12px;animation:mjfl 1.2s infinite}.fvw .bu{max-width:85%;padding:3px 8px;border-radius:11px;word-break:break-word}.fvw .bu.me{align-self:flex-end;background:#e8c66a;color:#241a05}.fvw .bu.th{align-self:flex-start;background:#3a2a52}.fvw .fin{display:flex;gap:6px;flex:none}.fvw .fin input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid #6b5a8a;background:#160f20;color:#f4ecd0;padding:0 8px;font-size:16px}.fvw small{color:#c9bfa0}@keyframes mjfl{50%{opacity:.45}}"; doc.head.appendChild(st); }
+    let sel = "", sig = "", last = 0;
+    const e = (tag, cls, text) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+    const vis = () => box.isConnected && box.offsetParent !== null;
+    const draw = (force) => {
+      if (!vis()) { if (F.viewing === sel && sel) { F.viewing = ""; } F.fvOn = false; return; }
+      if (sel) { F.viewing = sel; F.fvOn = true; F.markRead(sel); } else { F.fvOn = false; }
+      if (Date.now() - last > 8000) { last = Date.now(); F.beat(); }
+      const th = sel ? F.thread(sel) : [];
+      const ns = JSON.stringify([F.status.friends, F.list(), F.unreadMap(), sel, th.length, F.dnd, F.name]);
+      if (ns === sig && !force) return; sig = ns;
+      const keep = box.querySelector("input"), kv = keep ? keep.value : "", kf = keep && doc.activeElement === keep;
+      box.textContent = "";
+      const w = e("div", "fvw"); box.appendChild(w);
+      if (!R.enabled() || !F.name) { w.appendChild(e("small", "", !R.enabled() ? "Friends are switched off (no room server)." : "Type your name in the Friends screen to turn friends on.")); const b = e("button", "pri", "Friends screen"); b.onclick = () => F.open(); w.appendChild(b); return; }
+      const st = F.status.friends || [];
+      if (!sel) {
+        const on = st.filter((x) => x.online).length, hr = e("div", "hr"); hr.appendChild(e("b", "", "Friends online: " + on));
+        const dn = e("button", F.dnd ? "pri" : "", F.dnd ? "\uD83D\uDD15 Do Not Disturb ON" : "\uD83D\uDD14 Do Not Disturb"); dn.onclick = () => { F.setDnd(!F.dnd); draw(true); }; hr.appendChild(dn);
+        const fs = e("button", "", "Friends screen"); fs.onclick = () => F.open(); hr.appendChild(fs); w.appendChild(hr);
+        const ls = e("div", "ls"); w.appendChild(ls);
+        const all = F.list().map((m) => ({ m: m, s: st.find((x) => x.id === m.id) })).sort((a, b) => ((b.s && b.s.online ? 1 : 0) - (a.s && a.s.online ? 1 : 0)) || String(a.m.name).localeCompare(b.m.name));
+        if (!all.length) ls.appendChild(e("small", "", "No friends yet. Tap another player's name in the table chat to send a friend request, or use the Friends screen to send your friend link."));
+        const un = F.unreadMap();
+        all.forEach((x) => { const o = !!(x.s && x.s.online); const r = e("button", "fr" + (o ? " on" : "")); r.appendChild(e("i", "dt")); r.appendChild(e("span", "", x.m.name || "Friend")); if (un[x.m.id]) r.appendChild(e("i", "ub", "\u2709 " + un[x.m.id])); r.onclick = () => { sel = x.m.id; draw(true); }; ls.appendChild(r); });
+      } else {
+        const fm = F.list().find((x) => x.id === sel) || { name: "Friend" }, s1 = st.find((x) => x.id === sel), hr = e("div", "hr");
+        const bk = e("button", "", "\u2039 Friends"); bk.onclick = () => { sel = ""; F.viewing = ""; draw(true); }; hr.appendChild(bk);
+        hr.appendChild(e("b", "", fm.name + (s1 && s1.online ? " (online)" : " (offline: they get it when they next open the game)"))); w.appendChild(hr);
+        const ls = e("div", "ls"); w.appendChild(ls);
+        th.slice(-30).forEach((m) => ls.appendChild(e("div", "bu " + (m.me ? "me" : "th"), m.x)));
+        ls.scrollTop = ls.scrollHeight;
+        const row = e("div", "fin"), inp = doc.createElement("input"); inp.placeholder = "Message " + fm.name; inp.maxLength = 200; inp.setAttribute("enterkeyhint", "send");
+        const go = e("button", "pri", "Send"); const send = () => { const t = inp.value.trim(); if (t) { F.send(sel, t); inp.value = ""; draw(true); } };
+        go.onclick = send; inp.onkeydown = (ev) => { if (ev.key === "Enter") send(); }; row.appendChild(inp); row.appendChild(go); w.appendChild(row);
+        inp.value = kv; if (kf) inp.focus();
+      }
+    };
+    box._fv = draw; draw(true); setInterval(() => draw(false), 1200);
+  };
   const seenRooms = new Set();
   let inviteEl = null, inviteRoom = "";
   const dropInvite = () => { if (inviteEl && inviteEl === bannerEl) MJ.bannerOff(); inviteEl = null; inviteRoom = ""; };
