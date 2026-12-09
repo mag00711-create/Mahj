@@ -431,7 +431,7 @@
         hr.appendChild(e("b", "", fm.name + (s1 && s1.online ? " (online)" : " (offline: they get it when they next open the game)"))); w.appendChild(hr);
         const ls = e("div", "ls"); w.appendChild(ls);
         th.slice(-30).forEach((m) => ls.appendChild(e("div", "bu " + (m.me ? "me" : "th"), m.x)));
-        ls.scrollTop = ls.scrollHeight;
+        ls.scrollTop = ls.scrollHeight; setTimeout(() => { ls.scrollTop = ls.scrollHeight; }, 30);
         const row = e("div", "fin"), inp = doc.createElement("input"); inp.placeholder = "Message " + fm.name; inp.maxLength = 200; inp.setAttribute("enterkeyhint", "send");
         const go = e("button", "pri", "Send"); const send = () => { const t = inp.value.trim(); if (t) { F.send(sel, t); inp.value = ""; draw(true); } };
         go.onclick = send; inp.onkeydown = (ev) => { if (ev.key === "Enter") send(); }; row.appendChild(inp); row.appendChild(go); w.appendChild(row);
