@@ -401,7 +401,7 @@
     if (box._fv) { box._fv(false); return; }      // already showing: never rebuild (rebuilding the typing box made the phone keyboard open and close in a loop)
     const doc = box.ownerDocument;
     if (!doc.getElementById("mjfvcss")) { const st = doc.createElement("style"); st.id = "mjfvcss"; st.textContent = ".fvw{display:flex;flex-direction:column;gap:4px;height:100%;min-height:0;box-sizing:border-box;padding:4px 8px;color:#f4ecd0;font:13px/1.3 system-ui,sans-serif}.fvw .hr{display:flex;align-items:center;gap:6px;flex:none}.fvw .hr b{flex:1;color:#e8c66a}.fvw button{border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;padding:0 10px;height:26px;font:600 12px system-ui}.fvw button.pri{background:#e8c66a;color:#241a05;border-color:#e8c66a}.fvw .ls{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px}.fvw .fr{display:flex;align-items:center;gap:8px;height:30px;flex:none;padding:0 8px;text-align:left;width:100%;box-sizing:border-box;opacity:.7}.fvw .fr.on{opacity:1}.fvw .dt{width:10px;height:10px;border-radius:50%;background:#6b6b6b;flex:none}.fvw .on .dt{background:#46d36b;box-shadow:0 0 6px #46d36b}.fvw .fr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvw .ub{background:#e8c66a;color:#241a05;border-radius:9px;padding:0 6px;font-size:12px;animation:mjfl 1.2s infinite}.fvw .bu{max-width:85%;padding:3px 8px;border-radius:11px;word-break:break-word}.fvw .bu.me{align-self:flex-end;background:#e8c66a;color:#241a05}.fvw .bu.th{align-self:flex-start;background:#3a2a52}.fvw .fin{display:flex;gap:6px;flex:none}.fvw .fin input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid #6b5a8a;background:#160f20;color:#f4ecd0;padding:0 8px;font-size:16px}.fvw small{color:#c9bfa0}@keyframes mjfl{50%{opacity:.45}}"; doc.head.appendChild(st); }
-    let sel = "", sig = "", last = 0;
+    let sel = "", sig = "", last = 0, emOpen = false;
     const e = (tag, cls, text) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
     const vis = () => box.isConnected && box.offsetParent !== null;
     const draw = (force) => {
@@ -409,7 +409,7 @@
       if (sel) { F.viewing = sel; F.fvOn = true; F.markRead(sel); } else { F.fvOn = false; }
       if (Date.now() - last > 8000) { last = Date.now(); F.beat(); }
       const th = sel ? F.thread(sel) : [];
-      const ns = JSON.stringify([F.status.friends, F.list(), F.unreadMap(), sel, th.length, F.dnd, F.name]);
+      const ns = JSON.stringify([F.status.friends, F.list(), F.unreadMap(), sel, th.length, F.dnd, F.name, emOpen]);
       if (ns === sig && !force) return; sig = ns;
       const keep = box.querySelector("input"), kv = keep ? keep.value : "", kf = keep && doc.activeElement === keep;
       box.textContent = "";
@@ -430,15 +430,40 @@
         const bk = e("button", "", "\u2039 Friends"); bk.onclick = () => { sel = ""; F.viewing = ""; draw(true); }; hr.appendChild(bk);
         hr.appendChild(e("b", "", fm.name + (s1 && s1.online ? " (online)" : " (offline: they get it when they next open the game)"))); w.appendChild(hr);
         const ls = e("div", "ls"); w.appendChild(ls);
-        th.slice(-30).forEach((m) => ls.appendChild(e("div", "bu " + (m.me ? "me" : "th"), m.x)));
+        if (emOpen) { ls.style.overflow = "hidden"; MJ.emojiTray(ls, { quick: (t) => { F.send(sel, t); emOpen = false; draw(true); }, face: (c) => { const i2 = box.querySelector("input"); if (i2) i2.value += c; } }); }
+        else th.slice(-30).forEach((m) => ls.appendChild(e("div", "bu " + (m.me ? "me" : "th"), m.x)));
         ls.scrollTop = ls.scrollHeight; setTimeout(() => { ls.scrollTop = ls.scrollHeight; }, 30);
         const row = e("div", "fin"), inp = doc.createElement("input"); inp.placeholder = "Message " + fm.name; inp.maxLength = 200; inp.setAttribute("enterkeyhint", "send");
         const go = e("button", "pri", "Send"); const send = () => { const t = inp.value.trim(); if (t) { F.send(sel, t); inp.value = ""; draw(true); } };
-        go.onclick = send; inp.onkeydown = (ev) => { if (ev.key === "Enter") send(); }; row.appendChild(inp); row.appendChild(go); w.appendChild(row);
+        go.onclick = send; inp.onkeydown = (ev) => { if (ev.key === "Enter") send(); };
+        const em = e("button", emOpen ? "pri" : "", "\uD83D\uDE0A"); em.setAttribute("aria-label", "Emoji"); em.style.fontSize = "18px"; em.onclick = () => { emOpen = !emOpen; draw(true); };
+        inp.onfocus = () => { if (emOpen) { emOpen = false; draw(true); } };
+        row.appendChild(inp); row.appendChild(em); row.appendChild(go); w.appendChild(row);
         inp.value = kv; if (kf) inp.focus();
       }
     };
     box._fv = draw; draw(true); setInterval(() => draw(false), 1200);
+  };
+
+  /* ---------- the emoji tray (Game / Cheeky / Faces). MJ.emojiTray(box, {quick(text), face(char)}) fills box ---------- */
+  const EM_GAME = [["🏆","You won!"],["🎉","I won!"],["🀄","Mah Jong!"],["😂","Haha"],["😈","You lose!"],["👎","You suck"],["🤝","Good game"],["😮","Nice one!"],["🙈","Oops"],["🤔","Thinking…"],["⏳","Hurry up!"],["🔥","On fire!"],["😤","So close!"],["🍀","Lucky!"],["😭","Not fair!"],["👏","Well played"],["🙏","Please!"],["🔁","Rematch?"],["😴","Zzz…"],["👋","Hello"],["👋","Bye"]];
+  const EM_CHEEKY = [["😏","Is that so?"],["🃏","Poker face"],["🤫","Nothing to see here"],["😇","Who, me?"],["🙄","Sure you did"],["👀","I see you looking"],["🤥","Totally bluffing"],["😈","Mwahaha"],["🫢","Oops, my bad (not sorry)"],["🥱","Take your time…"],["🤡","Nice try"],["🦈","Easy pickings"],["🧐","Hmm, suspicious"],["🍿","Watching this unfold"],["😬","Awkward…"],["🤭","Teehee"],["😜","Gotcha!"],["💅","Too easy"]];
+  const EM_CHSYM = "😜 😝 🤪 😛 😈 👿 🤭 🫢 🤫 🙊 🙈 🙉 😏 🙄 😒 🧐 🤨 😌 😎 🤓 🫠 😑 😶 🃏 🫥 😐 😶‍🌫️ 🤥 🕵️ 👁️ 👀 🤡 🦈 🐍 🐢 🐌 💤 🥱 🍿".split(" ");
+  const EM_FACES = "😀 😃 😄 😁 😆 😂 🤣 😊 🙂 😉 😍 🥰 😘 😎 🤩 😜 😝 😋 🤪 😏 😇 🥳 🤔 🤨 😐 🙄 😬 😅 🫣 🙁 😞 😢 😭 🥺 😔 😟 😠 😡 🤬 😤 😒 🙃 😮 😲 😱 😳 😴 🥱 👍 👎 👏 🙌 🙏 🤝 💪 🤞 👌 ✌️ 👋 ❤️ 💔 🔥 🎉 🏆 🀄 🍀 ☕ 🥂 💤 💯 ✨".split(" ");
+  MJ.emojiTray = (box, cb) => {
+    const doc = box.ownerDocument;
+    if (!doc.getElementById("mjemcss")) { const st = doc.createElement("style"); st.id = "mjemcss"; st.textContent = ".emt{display:flex;flex-direction:column;height:100%;min-height:0;box-sizing:border-box;color:#f4ecd0;font-family:system-ui,sans-serif}.emt .tb{display:flex;gap:6px;padding:4px 8px;flex:none}.emt .tb button{flex:1;height:30px;border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 13px system-ui}.emt .tb button.on{background:#e8c66a;color:#241a05;border-color:#e8c66a}.emt .gr{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}.emt .gr .q{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:10px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:13px system-ui;flex:1 1 44%;min-width:120px;text-align:left}.emt .gr .q b{font-size:27px;font-weight:400;line-height:1}.emt .gr .f{width:40px;height:40px;border-radius:10px;border:1px solid #5a4a78;background:#2e2142;font-size:23px;line-height:1;padding:0;color:#f4ecd0}.emt .gr .lb{width:100%;font-size:11px;color:#c9bfa0;margin-top:2px}"; doc.head.appendChild(st); }
+    let tab = "game";
+    const e = (t, c, x) => { const n = doc.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+    const draw = () => {
+      box.textContent = ""; const w = e("div", "emt"); box.appendChild(w);
+      const tb = e("div", "tb"); [["game", "Game"], ["cheeky", "Cheeky"], ["faces", "Faces"]].forEach((x) => { const b = e("button", tab === x[0] ? "on" : "", x[1]); b.onclick = () => { tab = x[0]; draw(); }; tb.appendChild(b); }); w.appendChild(tb);
+      const gr = e("div", "gr"); w.appendChild(gr);
+      const quick = (l) => l.forEach((x) => { const b = e("button", "q"); b.appendChild(e("b", "", x[0])); b.appendChild(e("span", "", x[1])); b.onclick = () => cb.quick(x[0] + " " + x[1]); gr.appendChild(b); });
+      const faces = (l) => l.forEach((c) => { const b = e("button", "f", c); b.onclick = () => cb.face(c); gr.appendChild(b); });
+      if (tab === "game") quick(EM_GAME); else if (tab === "cheeky") { quick(EM_CHEEKY); gr.appendChild(e("div", "lb", "Add to your message:")); faces(EM_CHSYM); } else faces(EM_FACES);
+    };
+    draw();
   };
   const seenRooms = new Set();
   let inviteEl = null, inviteRoom = "";

@@ -661,6 +661,12 @@ body.phone .xs{display:inline !important}
 #phcp.solo #phcf{display:none !important}
 #phcp #phcf{font-weight:700}
 #phfr.arr,#phgc.arr{animation:dmfl 1.1s infinite;border-color:#ffd54a !important}
+
+#phcp #phet{display:none;height:170px;overflow:hidden}
+#phcp.em #phet{display:block}
+#phcp.em .ml,#phcp.em .qk,#phcp.fv #phet{display:none !important}
+#phcp.em.fv #phet{display:none !important}
+#phcp .in #phce{background:#3a2a52 !important;color:#f4ecd0;padding:0 12px !important;font-size:18px}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -965,7 +971,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 39'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 40'; }
     liteWatch(); hostNote();
   }
   var lastW = window.innerWidth;
@@ -1248,7 +1254,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 39</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 40</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1585,11 +1591,13 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var p = $('phcp');
     if (!p) {
       p = D.createElement('div'); p.id = 'phcp';
-      p.innerHTML = '<div class="hd"><span id="phct"></span><button id="phcg">Everyone</button><button id="phca">Add friend</button><button id="phcd">Discards</button><button id="phcf" title="Friends online">\uD83D\uDC65 0</button><button id="phcx">Close</button></div><div id="phfv"></div><div class="ml" id="phcl"></div><div class="qk" id="phcq"></div><div class="in"><input id="phci" maxlength="200" placeholder="Type a message" enterkeyhint="send"><button id="phcs">Send</button></div>';
+      p.innerHTML = '<div class="hd"><span id="phct"></span><button id="phcg">Everyone</button><button id="phca">Add friend</button><button id="phcd">Discards</button><button id="phcf" title="Friends online">\uD83D\uDC65 0</button><button id="phcx">Close</button></div><div id="phfv"></div><div class="ml" id="phcl"></div><div class="qk" id="phcq"></div><div id="phet"></div><div class="in"><input id="phci" maxlength="200" placeholder="Type a message" enterkeyhint="send"><button id="phce" aria-label="Emoji">\uD83D\uDE0A</button><button id="phcs">Send</button></div>';
       D.body.appendChild(p);
       $('phca').onclick = function () { friendAsk(cpTarget); }; $('phcx').onclick = closeChat; $('phcf').onclick = function () { var q = $('phcp'); if (q.classList.contains('fv') && !q.classList.contains('solo')) { q.classList.remove('fv'); renderPanel(); setTimeout(stickMl, 60); setTimeout(stickMl, 250); } else { showFriends(); } }; $('phcg').onclick = function () { openChat(''); };
       $('phcd').onclick = function () { var q = seatOf(cpTarget); closeChat(); if (q > 0 && window.toggleOpen) { window.toggleOpen(q); } };
       var send = function () { var x = $('phci'), t = x.value.trim(); if (t && window.py_net) { window.py_net('chat', t, cpTarget); } x.value = ''; };
+      $('phce').onclick = function () { var q = $('phcp'); if (q.classList.contains('em')) { q.classList.remove('em'); return; } q.classList.add('em'); var tb = $('phet'); if (!tb.firstChild) { try { parent.MJ.emojiTray(tb, { quick: function (t) { if (window.py_net) { window.py_net('chat', t, cpTarget); } q.classList.remove('em'); }, face: function (c) { $('phci').value += c; } }); } catch (e) { } } };
+      $('phci').onfocus = function () { $('phcp').classList.remove('em'); };
       $('phcs').onclick = send; $('phci').onkeydown = function (e) { if (e.key === 'Enter') { send(); } };
       var q = window.QUICK || ['Hello!', 'Good luck', 'Well played', 'One moment'];
       q.forEach(function (t) { var b = D.createElement('button'); b.textContent = t; b.onclick = function () { if (window.py_net) { window.py_net('chat', t, cpTarget); } }; $('phcq').appendChild(b); });
