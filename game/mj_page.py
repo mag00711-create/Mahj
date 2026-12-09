@@ -433,7 +433,17 @@ body.starting #setup{margin-top:4vh}
 #setup .gtitle.rt{font-size:30px;letter-spacing:.1em}
 #setup .bigs.col{flex-direction:column;align-items:center;gap:8px;margin:10px 0 6px}
 #setup .gbtn.rd{width:min(330px,94%);padding:7px 14px;border-width:2px;border-radius:14px}
-#setup .gbtn.rd .gt{font-size:21px}
+#setup .gpn{width:min(360px,96%);margin:8px auto 0;border:2px solid #c9a24a;border-radius:16px;padding:6px 6px 8px;background:linear-gradient(180deg,#14301f,#0f2418);box-sizing:border-box}
+#setup .gpn.sm{border-color:#5fb98a}
+#setup .gph{display:flex;align-items:center;gap:10px;padding:2px 8px 6px;text-align:left}
+#setup .gem{flex:none;width:30px;height:38px;border-radius:5px;background:linear-gradient(160deg,#fff8e1,#e8d9a8);border:2px solid #b8860b;color:#b3261e;font:700 21px/34px serif;text-align:center;box-shadow:0 2px 0 #7a5a10}
+#setup .gpn.sm .gem{color:#1d6a40;border-color:#2f8f5a;box-shadow:0 2px 0 #1d5a38}
+#setup .gpt b{display:block;font:700 19px/1.1 Georgia,serif;letter-spacing:.04em;color:#ffe08a}
+#setup .gpn.sm .gpt b{color:#bdf0d2}
+#setup .gpt i{display:block;font-size:12px;font-style:normal;letter-spacing:.05em;color:#a9c9b4;margin-top:2px}
+#setup .gpn .gbtn.rd{animation:none;width:96%;margin-top:5px}
+#setup .gpn .gbtn::after{display:none}
+#setup .gbtn.rd .gt{font-size:19px}
 #setup .gbtn.rd .gs{margin-top:1px;font-size:12px}
 #setup .gbtn.slim{width:240px;padding:12px 16px;border-radius:14px;border-width:2px}#setup .gbtn.slim .gt{font-size:22px}
 #setup .ptiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:860px;margin:16px auto 4px}
@@ -1193,10 +1203,9 @@ function renderOv(){
   else if(STARTSTEP==='login'){su.innerHTML='<div class="gtitle">Welcome</div><div class="gsub">Please log in to start.</div><div class="bigs"><button class="gbtn slim" onclick="whoOpen()"><span class="gt">Log in</span></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>'+verRow();}
   else if(STARTSTEP==='choose'){su.innerHTML=''+offerHtml()+'<div class="gtitle">Welcome</div><div class="gsub">How would you like to start?</div><div class="bigs"><button class="gbtn" onclick="py_learn(\'tutor\')"><span class="gt">New to Mah Jong?</span><small class="gs">Open the Learn to play hub: lessons, practice and guides</small></button><button class="gbtn" onclick="STARTSTEP=\'ready\';renderOv()"><span class="gt">I know how to play</span><small class="gs">Play now</small></button></div><div class="gsub" style="font-size:13px;margin-top:10px">Need help using the game? Press <b>?</b> at any time.</div>';}
   else{var rb=function(t,s,f){return '<button class="gbtn rd" onclick="'+f+'"><span class="gt">'+t+'</span><small class="gs">'+s+'</small></button>';};
-   su.innerHTML=offerHtml()+'<div class="gtitle rt">Ready to play?</div>'+
-   '<div class="segl" style="margin-top:2px">Classic Mah Jong &middot; 4 players</div><div class="bigs col">'+rb('Play against computers','You and three computers','py_next()')+rb('Play online with friends','Up to 4 players',"py_net('open')")+'</div>'+
-   '<div class="segl">Siamese Mah Jong &middot; 2 players, two hands each</div><div class="bigs col">'+rb('Play against the computer','Two hands, one computer',"py_learn('siam_play')")+rb('Play online with a friend','Two hands each',"py_learn('siam_online')")+'</div>'+
-   '<div class="bigs col" style="margin-top:6px">'+rb('Learn to play','Classic or Siamese: lessons and a quick tour',"py_learn('tutor')")+'</div>'+
+   su.innerHTML='<div class="gtitle rt">Ready to play?</div>'+
+   '<div class="gpn cl"><div class="gph"><span class="gem">\u9EBB</span><span class="gpt"><b>Classic Mah Jong</b><i>4 players</i></span></div><div class="bigs col">'+rb('Play against computers','You and three computers','py_next()')+rb('Play online with friends','Up to 4 players',"py_net('open')")+'</div></div>'+
+   '<div class="gpn sm"><div class="gph"><span class="gem">\u9EBB</span><span class="gpt"><b>Siamese Mah Jong</b><i>2 players, two hands each</i></span></div><div class="bigs col">'+rb('Play against the computer','Two hands, one computer',"py_learn('siam_play')")+rb('Play online with a friend','Two hands each',"py_learn('siam_online')")+rb('Learn to play','Lessons and a quick tour',"py_learn('tutor')")+'</div></div>'+
    '<div class="segl">Opponents</div>'+segs('skill',SKILLS,S.opts.skill)+'<div class="segl">Speed of play <span style="text-transform:none;letter-spacing:0;color:#8fae98">(you can change it later in the menu)</span></div>'+segs('pace',PACES,S.opts.pace)+
    '<div style="margin-top:6px"><a style="color:#9fd3a8;cursor:pointer;text-decoration:underline;font-size:13px" onclick="STARTSTEP=\'choose\';renderOv()">&larr; Back</a></div>';}
   if(STARTSTEP==='choose'){su.insertAdjacentHTML('beforeend',whoRow()+verRow());}

@@ -76,7 +76,7 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 #opp svg.dz{outline:3px dashed #e8c66a;border-radius:12px;filter:drop-shadow(0 0 10px #e8c66a)}
 .hb.dz{outline:2px dashed #e8c66a}
 .cc{overflow-y:auto;display:flex;flex-direction:column;gap:3px}
-.cc .h .csl{display:flex;gap:2px}.cc .h .csl button{width:22px;padding:0;line-height:20px;border-radius:50%}
+.cc .h .csl{display:flex;gap:6px}.cc .h .csl button{width:44px;height:28px;padding:0;line-height:26px;border-radius:14px;font-size:14px;font-weight:700}
 .cc .h .csl button.on,.cc button.on,.cc .ctg button.on,.cc .cfr button.on{background:#e8c66a;color:#1c2a20;border-color:#e8c66a}
 .cc .cab{width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#e8c66a;color:#1c2a20;font-size:12px;flex:none}
 .cc .chn{flex:1;min-width:0;overflow:hidden}

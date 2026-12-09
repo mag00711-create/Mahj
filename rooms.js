@@ -113,6 +113,8 @@
     unreadMap() { try { return JSON.parse(ls.get("mjunread", "{}")); } catch (e) { return {}; } },
     unreadTotal() { const m = F.unreadMap(); let n = 0; for (const k in m) n += m[k] || 0; return n; },
     markRead(fid) { const m = F.unreadMap(); if (m[fid]) { delete m[fid]; ls.set("mjunread", JSON.stringify(m)); } },
+    dnd: ls.get("mjdnd", "") === "1",
+    setDnd(v) { F.dnd = !!v; ls.set("mjdnd", F.dnd ? "1" : ""); F.beat(); },
     viewing: "",                       // the friend whose messages are on screen right now
     ackq: [],
     send(fid, text) {
@@ -146,7 +148,7 @@
         const l = F.thread(m.f); l.push({ m: m.i, me: 0, t: m.t, x: m.x }); F.putThread(m.f, l);
         if (F.viewing === m.f && panelEl && !document.hidden) { /* being read */ } else {
           const u = F.unreadMap(); u[m.f] = (u[m.f] || 0) + 1; ls.set("mjunread", JSON.stringify(u));
-          fresh++; if (MJ.say && !panelEl) MJ.say("\u2709 " + (known[m.f].name || m.n || "A friend") + ": " + m.x.slice(0, 80));
+          fresh++; if (MJ.say && !panelEl && !F.dnd) MJ.say("\u2709 " + (known[m.f].name || m.n || "A friend") + ": " + m.x.slice(0, 80));
         }
       });
       ls.set("mjseen", JSON.stringify(seen.slice(-300)));
@@ -157,7 +159,7 @@
       if (R.state !== "ready" && !(await R.wake())) return;
       try {
         const ack = F.ackq.slice(0, 100);
-        const j = await api("/presence", { id: F.id, name: F.name, friends: F.list().map((x) => x.id), room: R.host ? R.host.room : "", ack: ack }, 15000);
+        const j = await api("/presence", { id: F.id, name: F.name, friends: F.list().map((x) => x.id), room: R.host ? R.host.room : "", ack: ack, dnd: F.dnd ? 1 : 0 }, 15000);
         F.ackq = F.ackq.filter((i) => ack.indexOf(i) < 0);
         if (j.friends) { F.status = j; F.take(j.msgs); if (F.onchange) F.onchange(); if (F.checkInvites) F.checkInvites(); }
         F.flush();
@@ -237,7 +239,7 @@
     panelEl.addEventListener("click", (e) => { if (e.target === panelEl) close(); });
     const close = () => { if (panelEl) { panelEl.remove(); panelEl = null; F.onchange = null; F.viewing = ""; } };
     let sel = "", lastSig = "";
-    const sigOf = () => JSON.stringify([F.status.friends, F.status.incoming, F.list(), F.unreadMap(), sel, sel ? F.thread(sel).length : 0, F.name, R.host && R.host.room, ls.get("mjout", "[]").length]);
+    const sigOf = () => JSON.stringify([F.status.friends, F.status.incoming, F.list(), F.unreadMap(), sel, sel ? F.thread(sel).length : 0, F.name, F.dnd, R.host && R.host.room, ls.get("mjout", "[]").length]);
     const order = () => {                                            // online friends first, then the others by name
       const st = F.status.friends || [];
       return F.list().map((m) => ({ m: m, s: st.find((x) => x.id === m.id) })).sort((a, b) => ((b.s && b.s.online ? 1 : 0) - (a.s && a.s.online ? 1 : 0)) || String(a.m.name).localeCompare(String(b.m.name)));
@@ -252,6 +254,7 @@
       if (!R.enabled()) { box.appendChild(el("h2", { text: "Friends" })); box.appendChild(el("p", { text: "The room server is not set up yet, so friends and room codes are switched off. The long invitation codes still work." })); box.appendChild(el("button", { text: "Close", on: { click: close } })); return; }
       const all = order(), nOn = all.filter((x) => x.s && x.s.online).length;
       box.appendChild(el("h2", { text: "Friends online" + (all.length ? " (" + nOn + " of " + all.length + ")" : "") }));
+      box.appendChild(el("div", { class: "row" }, [el("button", { class: "sm" + (F.dnd ? " pri" : ""), text: F.dnd ? "\uD83D\uDD15 Do Not Disturb is ON (tap to turn off)" : "\uD83D\uDD14 Do Not Disturb: appear offline", on: { click: () => { F.setDnd(!F.dnd); draw(); } } })]));
       if (!F.name) {
         const nm0 = el("input", { placeholder: "Your name (friends will see it)", value: F.name, maxlength: "24" });
         box.appendChild(el("small", { text: "Type your name and press Save to turn friends on." }));
@@ -347,6 +350,43 @@
     document.body.appendChild(bannerEl);
   };
   /* a friend starts hosting: a pop-up with one tap to join, no code to type */
+
+  /* ---------- the friends chip: small, always on top, in every mode. Shows friends online, flashes for a message, Do Not Disturb ---------- */
+  (function () {
+    const css = document.createElement("style");
+    css.textContent = "#mjchip{position:fixed;z-index:1400;display:none;align-items:stretch;border-radius:15px;background:#2a1d3aee;border:1px solid #e8c66a;color:#f4ecd0;font:600 13px system-ui,sans-serif;touch-action:none;user-select:none;box-shadow:0 1px 6px #0007;height:30px}#mjchip button{all:unset;cursor:pointer;display:flex;align-items:center;gap:4px;padding:0 9px;height:100%;box-sizing:border-box}#mjchip .dn{border-left:1px solid #6b5a8a;padding:0 7px}#mjchip .gd{width:9px;height:9px;border-radius:50%;background:#46d36b;box-shadow:0 0 6px #46d36b}#mjchip.off .gd{background:#7a7a7a;box-shadow:none}#mjchip.dnd{opacity:.8}#mjchip .ev{color:#e8c66a;animation:mjfl 1.1s infinite}#mjchip.fl{border-color:#ffdf6b;box-shadow:0 0 10px #ffd54a}";
+    document.head.appendChild(css);
+    const chip = document.createElement("div"); chip.id = "mjchip";
+    chip.innerHTML = '<button class="op" aria-label="Friends and chat"><span class="gd"></span><span class="n"></span><span class="ev"></span></button><button class="dn" aria-label="Do not disturb" title="Do Not Disturb"></button>';
+    document.body.appendChild(chip);
+    const op = chip.querySelector(".op"), dn = chip.querySelector(".dn");
+    let pos = null; try { pos = JSON.parse(ls.get("mjchippos", "null")); } catch (e) {}
+    const place = () => {
+      const w = chip.offsetWidth || 90, h = 30;
+      let x = pos ? pos.x : Math.round(window.innerWidth * 0.5 - w / 2), y = pos ? pos.y : 2;
+      x = Math.max(0, Math.min(window.innerWidth - w, x)); y = Math.max(0, Math.min(window.innerHeight - h, y));
+      chip.style.left = x + "px"; chip.style.top = y + "px";
+    };
+    const upd = () => {
+      const show = R.enabled() && F.name && F.list().length && !MJ.specView && !panelEl;
+      chip.style.display = show ? "flex" : "none"; if (!show) return;
+      const on = (F.status.friends || []).filter((x) => x.online).length, u = F.unreadTotal();
+      chip.classList.toggle("off", !on || F.dnd); chip.classList.toggle("dnd", F.dnd); chip.classList.toggle("fl", !!u && !F.dnd);
+      chip.querySelector(".n").textContent = "\uD83D\uDCAC " + on;
+      chip.querySelector(".ev").textContent = u ? (F.dnd ? "\u2709" : "\u2709 " + u) : "";
+      dn.textContent = F.dnd ? "\uD83D\uDD15" : "\uD83D\uDD14"; dn.title = F.dnd ? "Do Not Disturb is on (friends see you offline). Tap to turn off" : "Tap for Do Not Disturb";
+      place();
+    };
+    let drag = null, moved = false;
+    chip.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, l: chip.offsetLeft, t: chip.offsetTop }; moved = false; });
+    window.addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true; pos = { x: drag.l + dx, y: drag.t + dy }; place(); });
+    window.addEventListener("pointerup", () => { if (drag && moved) { ls.set("mjchippos", JSON.stringify(pos)); } drag = null; setTimeout(() => { moved = false; }, 50); });
+    op.addEventListener("click", () => { if (!moved) { F.open(); upd(); } });
+    dn.addEventListener("click", () => { if (!moved) { F.setDnd(!F.dnd); upd(); MJ.say && MJ.say(F.dnd ? "Do Not Disturb on: friends see you as offline and nothing will flash." : "Do Not Disturb off."); } });
+    window.addEventListener("resize", place);
+    setInterval(upd, 1500); setTimeout(upd, 800);
+    MJ.chipUpd = upd;
+  })();
   const seenRooms = new Set();
   let inviteEl = null, inviteRoom = "";
   const dropInvite = () => { if (inviteEl && inviteEl === bannerEl) MJ.bannerOff(); inviteEl = null; inviteRoom = ""; };
