@@ -667,6 +667,8 @@ body.phone .xs{display:inline !important}
 #phcp.em .ml,#phcp.em .qk,#phcp.fv #phet{display:none !important}
 #phcp.em.fv #phet{display:none !important}
 #phcp .in #phce{background:#3a2a52 !important;color:#f4ecd0;padding:0 12px !important;font-size:18px}
+
+#phcp .ml{max-height:104px !important}
 '''
 JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
    Phone layout for the web version (see phone.css). Switches itself on at 600 px wide or narrower, only on the game table page. */
@@ -971,7 +973,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     else if (!p && on) { on = false; D.body.classList.remove('phone'); D.body.classList.remove('pmenu'); closeSheet(); hidePreview(); }
     if (on) { sizeTiles(); keepCard(); turnWatch(); phoneDefaults(); phoneWords(); autoPick(); }
     if (game) { extras(); if (!on) { updatePos(); } }
-    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 41'; }
+    var lv = $('lpver'); if (lv && lv.textContent && lv.textContent.indexOf('web build') < 0) { lv.textContent += ' \u00B7 web build 42'; }
     liteWatch(); hostNote();
   }
   var lastW = window.innerWidth;
@@ -1254,7 +1256,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     var o = $('phabout'); if (o) { o.remove(); }
     o = D.createElement('div'); o.id = 'phabout';
     var site = ''; try { site = parent.MJ.base; } catch (e) {}
-    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 41</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
+    o.innerHTML = '<div class="abx"><h3>Mah Jong by Chris</h3><p>British Mah Jong (the Players\' Companion hands), with a built-in coach and play with friends online.</p><p>web build 42</p><p>\u00A9 2026 Chris B (Mag00711@gmail.com). All rights reserved.</p>' + (site ? '<p class="abs">' + site + '</p>' : '') + '<div class="abr"><button id="phada">Admin</button><button id="phabx">Close</button></div></div>';
     D.body.appendChild(o); $('phabx').onclick = function () { o.remove(); }; o.onclick = function (e) { if (e.target === o) { o.remove(); } };
     $('phada').onclick = function () { mjAdmin(o); };
   };
@@ -1583,7 +1585,7 @@ JS = r'''/* (c) 2026 Chris B (Mag00711@gmail.com). All rights reserved.
     sd('phcd', cpTarget && seatOf(cpTarget) > 0 ? '' : 'none'); sd('phcg', cpTarget ? '' : 'none'); sd('phca', cpTarget && !isFriend(cpTarget) ? '' : 'none');
     if (ml.getAttribute('data-s') !== sig) {
       ml.setAttribute('data-s', sig); ml.innerHTML = '';
-      L.forEach(function (m) { var d = D.createElement('div'); if (m.k === 's') { d.className = 's'; d.textContent = m.x; } else { var b = D.createElement('b'); b.textContent = m.n + ': '; if (m.n !== me && !isFriend(m.n) && S.online) { b.style.cssText = 'text-decoration:underline;cursor:pointer'; b.title = 'Send a friend request'; b.onclick = (function (nm) { return function () { friendAsk(nm); }; })(m.n); } d.appendChild(b); d.appendChild(D.createTextNode(m.x)); } ml.appendChild(d); });
+      L.forEach(function (m) { var d = D.createElement('div'); if (m.k === 's') { d.className = 's'; d.textContent = m.x; } else { var b = D.createElement('b'); b.textContent = m.n + ': '; if (m.n !== me && !isFriend(m.n) && S.online) { b.style.cssText = 'text-decoration:underline;cursor:pointer'; b.title = 'Send a friend request'; b.onclick = (function (nm) { return function () { friendAsk(nm); }; })(m.n); } d.appendChild(b); var sp = null; try { sp = parent.MJ.emojiSplit(m.x); } catch (e) { } if (sp) { var be = D.createElement('div'); be.style.cssText = 'font-size:54px;line-height:1.1;margin:2px 0'; be.textContent = sp.e; d.appendChild(be); if (sp.r) { d.appendChild(D.createTextNode(sp.r)); } } else { d.appendChild(D.createTextNode(m.x)); } } ml.appendChild(d); });
       ml.scrollTop = ml.scrollHeight; setTimeout(stickMl, 40);
     }
   }

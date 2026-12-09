@@ -148,13 +148,14 @@
         const l = F.thread(m.f); l.push({ m: m.i, me: 0, t: m.t, x: m.x }); F.putThread(m.f, l);
         if (F.viewing === m.f && (panelEl || F.fvOn) && !document.hidden) { /* being read */ } else {
           const u = F.unreadMap(); u[m.f] = (u[m.f] || 0) + 1; ls.set("mjunread", JSON.stringify(u));
-          fresh++; if (MJ.say && !panelEl && !F.dnd) MJ.say("\u2709 " + (known[m.f].name || m.n || "A friend") + ": " + m.x.slice(0, 80));
+          fresh++; if (MJ.say && !panelEl && !F.dnd) { MJ.say(null, { name: (known[m.f].name || m.n || "A friend"), text: String(m.x).slice(0, 80) }); try { navigator.vibrate && navigator.vibrate([120, 70, 120]); } catch (e) {} }
         }
       });
       ls.set("mjseen", JSON.stringify(seen.slice(-300)));
       return fresh;
     },
-    async beat() {
+    async beat() { if (F.busy) return; F.busy = true; try { await F.beat0(); } finally { F.busy = false; } },
+    async beat0() {
       if (!R.enabled() || !F.name || document.hidden) return;
       if (R.state !== "ready" && !(await R.wake())) return;
       try {
@@ -203,7 +204,7 @@
   setInterval(() => { if (!document.hidden) LG.send("beat"); }, 60000);
   MJ.logNow = (ev) => LG.send(ev);
   MJ.admin = async (code) => { const j = await api("/admin", { code: String(code || "") }, 70000); return j; };
-  setInterval(() => { if (F.name && (F.list().length || panelEl)) F.beat(); }, 15000);
+  setInterval(() => { if (F.name && (F.list().length || panelEl)) F.beat(); }, 4000);
   MJ.unread = () => F.unreadTotal();
 
   /* ---------- the friends panel ---------- */
@@ -349,9 +350,19 @@
   // a short note along the top ("Room KQTF is ready...")
   let bannerEl = null;
   MJ.bannerOff = () => { if (bannerEl) { bannerEl.remove(); bannerEl = null; } };
-  MJ.say = (t) => {
+  MJ.emojiSplit = (t) => { const m = /^((?:\p{Extended_Pictographic}(?:️|‍(?=\p{Extended_Pictographic}))?)+)\s*([\s\S]*)$/u.exec(String(t || "")); return m ? { e: m[1], r: m[2] } : null; };
+  (() => { const st = document.createElement("style"); st.textContent = "@keyframes mjnf{0%,100%{border-color:#ffd54a;box-shadow:0 0 0 0 #ffd54a}50%{border-color:#fff;box-shadow:0 0 16px 5px #ffd54a}}.mjnote{animation:mjnf .7s 6}"; document.head.appendChild(st); })();
+  MJ.say = (t, o) => {
     MJ.bannerOff();
-    bannerEl = el("div", { style: "position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:1500;background:#2a1d3a;border:2px solid #e8c66a;border-radius:12px;padding:10px 12px;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center" }, [el("div", { style: "flex:1", text: t }), el("button", { style: "height:30px;border-radius:8px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;padding:0 10px", text: "OK", on: { click: MJ.bannerOff } })]);
+    const body = el("div", { style: "flex:1;min-width:0" });
+    if (o) {
+      body.appendChild(el("div", { style: "font:700 13px system-ui;opacity:.85", text: "✉ " + o.name }));
+      const sp = MJ.emojiSplit(o.text);
+      if (sp) { body.appendChild(el("div", { style: "font-size:54px;line-height:1.1;margin:2px 0", text: sp.e })); if (sp.r) body.appendChild(el("div", { text: sp.r })); }
+      else body.appendChild(el("div", { text: o.text }));
+    } else body.textContent = t;
+    bannerEl = el("div", { class: "mjnote", style: "position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:1500;background:#000;border:3px solid #ffd54a;border-radius:12px;padding:10px 12px;color:#ffd54a;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center" }, [body, el("button", { style: "height:34px;border-radius:8px;border:0;background:#ffd54a;color:#000;font-weight:700;padding:0 14px", text: "OK", on: { click: (ev) => { ev.stopPropagation(); MJ.bannerOff(); } } })]);
+    if (o) bannerEl.addEventListener("click", () => { MJ.bannerOff(); F.open(); });
     document.body.appendChild(bannerEl);
   };
   /* a friend starts hosting: a pop-up with one tap to join, no code to type */
@@ -431,7 +442,7 @@
         hr.appendChild(e("b", "", fm.name + (s1 && s1.online ? " (online)" : " (offline: they get it when they next open the game)"))); w.appendChild(hr);
         const ls = e("div", "ls"); w.appendChild(ls);
         if (emOpen) { ls.style.overflow = "hidden"; MJ.emojiTray(ls, { quick: (t) => { F.send(sel, t); emOpen = false; draw(true); }, face: (c) => { const i2 = box.querySelector("input"); if (i2) i2.value += c; } }); }
-        else th.slice(-30).forEach((m) => ls.appendChild(e("div", "bu " + (m.me ? "me" : "th"), m.x)));
+        else th.slice(-30).forEach((m) => { const sp = MJ.emojiSplit(m.x); const d = e("div", "bu " + (m.me ? "me" : "th")); if (sp) { const be = e("div", "", sp.e); be.style.cssText = "font-size:54px;line-height:1.1"; d.appendChild(be); if (sp.r) d.appendChild(e("div", "", sp.r)); } else d.textContent = m.x; ls.appendChild(d); });
         ls.scrollTop = ls.scrollHeight; setTimeout(() => { ls.scrollTop = ls.scrollHeight; }, 30);
         const row = e("div", "fin"), inp = doc.createElement("input"); inp.placeholder = "Message " + fm.name; inp.maxLength = 200; inp.setAttribute("enterkeyhint", "send");
         const go = e("button", "pri", "Send"); const send = () => { const t = inp.value.trim(); if (t) { F.send(sel, t); inp.value = ""; draw(true); } };
@@ -498,7 +509,7 @@
         try { g.py_net("open"); g.py_net("join"); } catch (e) { MJ.say("Log in, choose Multiplayer, then Join a game: the code " + s.room + " is filled in."); }
       } } });
       const no = el("button", { style: "background:#3a2a52;border:0;border-radius:9px;padding:8px 12px;color:#f4ecd0", text: "Not now", on: { click: () => MJ.bannerOff() } });
-      bannerEl = el("div", { style: "position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:1500;background:#2a1d3a;border:2px solid #e8c66a;border-radius:12px;padding:10px 12px;color:#f4ecd0;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center;max-width:520px;margin:0 auto" }, [el("span", { style: "flex:1", text: (s.name || "A friend") + " is hosting a table. Join?" }), join, no]);
+      bannerEl = el("div", { style: "position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:1500;background:#000;border:3px solid #ffd54a;border-radius:12px;padding:10px 12px;color:#ffd54a;font:14px/1.35 system-ui,sans-serif;display:flex;gap:10px;align-items:center;max-width:520px;margin:0 auto" }, [el("span", { style: "flex:1", text: (s.name || "A friend") + " is hosting a table. Join?" }), join, no]);
       document.body.appendChild(bannerEl);
       inviteEl = bannerEl; inviteRoom = s.room; const mine = bannerEl; setTimeout(() => { if (inviteEl === mine) dropInvite(); }, 60000);
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
