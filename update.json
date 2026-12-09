@@ -1,7 +1,7 @@
 {
- "version": "2026-12-09.78",
+ "version": "2026-12-09.79",
  "date": "2026-12-08",
- "note": "Phone chat keyboard flicker fix.",
+ "note": "Friends chat no longer rebuilds while typing (keyboard flicker); notices now show at the bottom of the screen.",
  "files": [
   "Trainer.py",
   "mj_app.py",
