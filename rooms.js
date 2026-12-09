@@ -452,18 +452,34 @@
   const EM_FACES = "😀 😃 😄 😁 😆 😂 🤣 😊 🙂 😉 😍 🥰 😘 😎 🤩 😜 😝 😋 🤪 😏 😇 🥳 🤔 🤨 😐 🙄 😬 😅 🫣 🙁 😞 😢 😭 🥺 😔 😟 😠 😡 🤬 😤 😒 🙃 😮 😲 😱 😳 😴 🥱 👍 👎 👏 🙌 🙏 🤝 💪 🤞 👌 ✌️ 👋 ❤️ 💔 🔥 🎉 🏆 🀄 🍀 ☕ 🥂 💤 💯 ✨".split(" ");
   MJ.emojiTray = (box, cb) => {
     const doc = box.ownerDocument;
-    if (!doc.getElementById("mjemcss")) { const st = doc.createElement("style"); st.id = "mjemcss"; st.textContent = ".emt{display:flex;flex-direction:column;height:100%;min-height:0;box-sizing:border-box;color:#f4ecd0;font-family:system-ui,sans-serif}.emt .tb{display:flex;gap:6px;padding:4px 8px;flex:none}.emt .tb button{flex:1;height:30px;border-radius:9px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:600 13px system-ui}.emt .tb button.on{background:#e8c66a;color:#241a05;border-color:#e8c66a}.emt .gr{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}.emt .gr .q{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:10px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:13px system-ui;flex:1 1 44%;min-width:120px;text-align:left}.emt .gr .q b{font-size:27px;font-weight:400;line-height:1}.emt .gr .f{width:40px;height:40px;border-radius:10px;border:1px solid #5a4a78;background:#2e2142;font-size:23px;line-height:1;padding:0;color:#f4ecd0}.emt .gr .lb{width:100%;font-size:11px;color:#c9bfa0;margin-top:2px}"; doc.head.appendChild(st); }
-    let tab = "game";
+    if (!doc.getElementById("mjemcss2")) { const st = doc.createElement("style"); st.id = "mjemcss2"; st.textContent = ".emt{display:flex;align-items:center;gap:4px;height:100%;min-height:44px;box-sizing:border-box;padding:0 6px;color:#f4ecd0;font-family:system-ui,sans-serif}.emt .ar{flex:none;width:36px;height:40px;border-radius:10px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font-size:20px;padding:0;touch-action:manipulation}.emt .sc{flex:1;min-width:0;display:flex;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;height:100%;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}.emt .sc::-webkit-scrollbar{display:none}.emt .sc>*{flex:none}.emt .q{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;border:1px solid #6b5a8a;background:#3a2a52;color:#f4ecd0;font:13px system-ui;white-space:nowrap}.emt .q b{font-size:27px;font-weight:400;line-height:1}.emt .f{width:40px;height:40px;border-radius:10px;border:1px solid #5a4a78;background:#2e2142;font-size:23px;line-height:1;padding:0;color:#f4ecd0}.emt .lb{font:700 11px system-ui;letter-spacing:.05em;text-transform:uppercase;color:#e8c66a;padding:0 4px;border-left:2px solid #e8c66a}"; doc.head.appendChild(st); }
     const e = (t, c, x) => { const n = doc.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
-    const draw = () => {
-      box.textContent = ""; const w = e("div", "emt"); box.appendChild(w);
-      const tb = e("div", "tb"); [["game", "Game"], ["cheeky", "Cheeky"], ["faces", "Faces"]].forEach((x) => { const b = e("button", tab === x[0] ? "on" : "", x[1]); b.onclick = () => { tab = x[0]; draw(); }; tb.appendChild(b); }); w.appendChild(tb);
-      const gr = e("div", "gr"); w.appendChild(gr);
-      const quick = (l) => l.forEach((x) => { const b = e("button", "q"); b.appendChild(e("b", "", x[0])); b.appendChild(e("span", "", x[1])); b.onclick = () => cb.quick(x[0] + " " + x[1]); gr.appendChild(b); });
-      const faces = (l) => l.forEach((c) => { const b = e("button", "f", c); b.onclick = () => cb.face(c); gr.appendChild(b); });
-      if (tab === "game") quick(EM_GAME); else if (tab === "cheeky") { quick(EM_CHEEKY); gr.appendChild(e("div", "lb", "Add to your message:")); faces(EM_CHSYM); } else faces(EM_FACES);
+    box.textContent = "";
+    const w = e("div", "emt"), L = e("button", "ar", "‹"), R = e("button", "ar", "›"), sc = e("div", "sc");
+    w.appendChild(L); w.appendChild(sc); w.appendChild(R); box.appendChild(w);
+    const quick = (l) => l.forEach((x) => { const b = e("button", "q"); b.appendChild(e("b", "", x[0])); b.appendChild(e("span", "", x[1])); b.onclick = () => cb.quick(x[0] + " " + x[1]); sc.appendChild(b); });
+    const faces = (l) => l.forEach((c) => { const b = e("button", "f", c); b.onclick = () => cb.face(c); sc.appendChild(b); });
+    sc.appendChild(e("span", "lb", "Game")); quick(EM_GAME);
+    sc.appendChild(e("span", "lb", "Cheeky")); quick(EM_CHEEKY); faces(EM_CHSYM);
+    sc.appendChild(e("span", "lb", "Faces")); faces(EM_FACES);
+    // gentle auto-scroll: starts when the tray opens, stops for good the moment it is touched
+    let auto = true, acc = 0, tm = null;
+    const stop = () => { auto = false; };
+    ["pointerdown", "touchstart", "wheel", "mousedown", "keydown"].forEach((ev) => { sc.addEventListener(ev, stop, { passive: true }); L.addEventListener(ev, stop, { passive: true }); R.addEventListener(ev, stop, { passive: true }); });
+    const tick = () => {
+      if (!sc.isConnected) return;
+      if (auto && sc.offsetParent !== null) { acc += 0.7; if (acc >= 1) { const d = Math.floor(acc); acc -= d; const before = sc.scrollLeft; sc.scrollLeft = before + d; if (sc.scrollLeft === before) { sc.scrollLeft = 0; } } }
+      setTimeout(tick, 33);
     };
-    draw();
+    setTimeout(tick, 1200);
+    const hold = (btn, dir) => {
+      let iv = null, t0 = 0, held = false;
+      const start = (ev) => { ev.preventDefault(); t0 = Date.now(); held = false; iv = setTimeout(() => { held = true; iv = setInterval(() => { sc.scrollLeft += dir * 22; }, 30); }, 350); };
+      const end = () => { if (iv) { clearTimeout(iv); clearInterval(iv); iv = null; if (!held && t0) { sc.scrollBy({ left: dir * Math.max(120, sc.clientWidth * 0.8), behavior: "smooth" }); } t0 = 0; } };
+      btn.addEventListener("pointerdown", start); btn.addEventListener("pointerup", end); btn.addEventListener("pointerleave", () => { if (iv && held) { end(); } }); btn.addEventListener("pointercancel", end);
+      btn.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    };
+    hold(L, -1); hold(R, 1);
   };
   const seenRooms = new Set();
   let inviteEl = null, inviteRoom = "";

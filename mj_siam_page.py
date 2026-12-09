@@ -133,7 +133,7 @@ button.pl,.tp{touch-action:none}.tp{-webkit-user-select:none;user-select:none}
 @media (min-width:900px){#frb{left:auto;right:400px;width:360px}}
 #smst{flex:none;font-size:11.5px;color:#cfe8d4;padding:3px 8px;border-bottom:1px solid #2f5a42;line-height:1.2;display:none}
 #smst .t{--h:22px !important}
-@media (max-width:899px){#smchat{flex:none;height:120px}#smchat.em{height:250px;margin-bottom:-132px;z-index:40}#smchat.em #smst{display:none !important}#smchat.em #smfb{display:none !important}body.trim #coach{flex:1 1 0;height:auto;min-height:90px}}
+@media (max-width:899px){#smchat{flex:none;height:120px}#smchat.em #smst{display:none !important}#smchat.em #smfb{display:none !important}body.trim #coach{flex:1 1 0;height:auto;min-height:90px}}
 @media (min-width:900px){#smchat{flex:none;height:96px;grid-column:1;grid-row:4;margin:2px 6px}body.trim{grid-template-rows:auto auto auto minmax(96px,1fr) auto}body.trim #smchat{height:auto;margin-bottom:6px}}
 #top button.fl{animation:cfl 1s infinite}
 @keyframes cfl{50%{background:#e8c66a;color:#1c2a20}}

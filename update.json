@@ -1,7 +1,7 @@
 {
- "version": "2026-12-09.80",
+ "version": "2026-12-09.81",
  "date": "2026-12-08",
- "note": "Emoji tray (Game, Cheeky, Faces) in all chats.",
+ "note": "Emoji tray is now one scrolling line with arrows.",
  "files": [
   "Trainer.py",
   "mj_app.py",
@@ -43,7 +43,7 @@
   "mj_online.py": "2d1d0176f65b405cc0356c41b49e832423633b88a991ea91d6b1e79f62be7599",
   "mj_theme.py": "d533de1e26a7216d970e147a1490981de5fc69d5427984b62ba0ec4f9de8088c",
   "mj_tour.py": "b8085beb82daa27588441d002a90fbecb8fa2b2af8e9ca23cefec7ba79537f2c",
-  "mj_siam_page.py": "317487eefba14bcf6de7d4df93b4965d7ad38d02edbfcaaa6b19d4d859f302f5",
+  "mj_siam_page.py": "d32ddbda209acc43d8c0810d877441033bc236277180c23817e57bf95f44b5f1",
   "mj_siam_app.py": "ceb69b36464efe67e94f0c4fc9dbafe8ced13a43cd08038e1940d28e30d60abd",
   "mj_siamese.py": "4c243eb4c053bbb8047de52e1d9d6f695fc99f824c6b63044cda729818722170",
   "handtable.npz": "23895025a24d0835dc1e630d966546a804bc796f42fdf5715d5bcabc35f83b57"
